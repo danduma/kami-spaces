@@ -29,7 +29,7 @@ jobs:
         run: node -e 'const t=require("./toolchain.json"); console.log("ref="+t.ref)' >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          repository: danduma/kami
+          repository: kamiagent/kami
           ref: ${{ steps.toolchain.outputs.ref }}
           path: .toolchain/kami
           persist-credentials: false

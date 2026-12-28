@@ -24,13 +24,13 @@ export async function prepareBatch(results, directory = path.join(root, '.output
   const catalog = path.join(directory, 'catalog.json')
   await writeFile(catalog, JSON.stringify(results.map(r => r.entry).sort((a, b) => a.id.localeCompare(b.id)), null, 2) + '\n')
   const commit = results[0].commit
-  return { repository: 'danduma/kami-apps', tag: publicationTag('apps', commit), commit,
+  return { repository: 'kamiagent/kami-apps', tag: publicationTag('apps', commit), commit,
     title: 'Kami Apps · ' + commit.slice(0, 12), files: [...files, archive, catalog] }
 }
 
 export async function publish(selection = 'all', {
   loadDefinitions = definitions,
-  loadPrevious = () => previousCatalog('danduma/kami-apps', path.join(root, 'catalog.json')),
+  loadPrevious = () => previousCatalog('kamiagent/kami-apps', path.join(root, 'catalog.json')),
   build = pack,
   reuse = reuseApp,
   prepare = prepareBatch,
@@ -56,7 +56,7 @@ async function reuseApp(entry, resources) {
   // All previous projects share a bundle; keep one downloader for this publication.
   await resources.copy(entry, entry.id, entry.screenshots, directory)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
-  const base = `https://github.com/danduma/kami-apps/releases/download/${publicationTag('apps', commit)}/`
+  const base = `https://github.com/kamiagent/kami-apps/releases/download/${publicationTag('apps', commit)}/`
   const { assetBase, ...metadata } = entry
   return { archive, directory, commit, entry: { ...metadata, packageUrl: base + entry.id + '.zip', assetsUrl: base + 'assets.zip' } }
 }

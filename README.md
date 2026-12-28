@@ -2,7 +2,7 @@
 
 Based on [Go Bot Spaces](https://github.com/xyc999-ai/go-bot-spaces) (MIT), adapted for Kami.
 
-Public applications for [Kami](https://github.com/danduma/kami). Browse the
+Public applications for [Kami](https://github.com/kamiagent/kami). Browse the
 App Market in your client and install applications onto your own Host. Each
 installation becomes an ordinary, editable app with independent private data.
 

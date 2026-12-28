@@ -68,7 +68,7 @@ export async function pack(id, { build = true } = {}) {
   let commit = 'uncommitted'
   try { commit = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() } catch {}
   const packageId = id + '-' + commit.slice(0, 12)
-  const assetBase = `https://github.com/danduma/kami-apps/releases/download/${publicationTag('apps', commit)}/`
+  const assetBase = `https://github.com/kamiagent/kami-apps/releases/download/${publicationTag('apps', commit)}/`
   const names = new Set([id + '.zip'])
   const screenshots = []
   for (const source of e.screenshots) {
@@ -78,7 +78,7 @@ export async function pack(id, { build = true } = {}) {
     await cp(input, path.join(dest, name))
   }
   const { build: _, screenshots: __, ...metadata } = e
-  const entry = { ...metadata, sourceUrl: `https://github.com/danduma/kami-apps/tree/${commit}/apps/${id}`, packageId, packageUrl: assetBase + id + '.zip', size, assetsUrl: assetBase + 'assets.zip', screenshots }
+  const entry = { ...metadata, sourceUrl: `https://github.com/kamiagent/kami-apps/tree/${commit}/apps/${id}`, packageId, packageUrl: assetBase + id + '.zip', size, assetsUrl: assetBase + 'assets.zip', screenshots }
   await writeFile(path.join(dest, 'entry.json'), JSON.stringify(entry, null, 2) + '\n')
   await rm(stage, { recursive: true })
   return { archive, directory: dest, entry, commit }
