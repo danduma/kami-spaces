@@ -100,3 +100,15 @@ test("every page is read, changes are told, and a failed read is no empty histor
   assert.ok(failed > 0);
   assert.equal(last.stays.length, 1501);
 });
+
+test("a note that is not text does not reach the page", () => {
+  const place = { id: "a", value: { city: "Oslo", country: "Norway", lat: 60, lon: 11 } };
+  const notes = [{ a: 1 }, ["x"], null, undefined, true, 5, "By train"].map((note, n) => ({
+    id: "s" + n,
+    value: { locationId: "a", start: "2024-01-01", end: "", status: "Visited", note },
+  }));
+  assert.deepEqual(
+    history([place, { id: "b", value: null }], notes).stays.map((s) => s.note),
+    ["", "", "", "", "", "5", "By train"],
+  );
+});

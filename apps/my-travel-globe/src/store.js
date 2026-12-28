@@ -15,6 +15,8 @@ const date = (d) =>
   Number.isFinite(Date.parse(d)) &&
   new Date(d).toISOString().startsWith(d);
 const text = (v) => typeof v === "string" && v.trim().length > 0;
+// The page can only show text. Anything else would stop all of it.
+const noteOf = (v) => (["string", "number"].includes(typeof v) ? String(v) : "");
 const isPlace = (p) =>
   text(p.city) &&
   text(p.country) &&
@@ -36,7 +38,7 @@ export function history(places, stays) {
   return {
     locations,
     stays: stays
-      .map((r) => ({ ...r.value, id: r.id }))
+      .map((r) => ({ ...r.value, id: r.id, note: noteOf(r.value?.note) }))
       .filter((s) => isStay(s) && locations.some((p) => p.id === s.locationId)),
   };
 }

@@ -1,4 +1,5 @@
-export const today = () => new Intl.DateTimeFormat("sv-SE").format(new Date());
+const iso = new Intl.DateTimeFormat("sv-SE"); // Slow to make, and used for every stay.
+export const today = () => iso.format(new Date());
 export const visited = (s, d = today()) =>
   ["Visited", "Inferred"].includes(s.status) && s.start <= d;
 export function totals(rows, d = today()) {
