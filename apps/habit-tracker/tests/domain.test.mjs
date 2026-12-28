@@ -32,3 +32,23 @@ test("backfill and undo retain other records; future and rest-day check-ins are 
     habit.checks,
   );
 });
+test("records keep everything, and an incomplete one is left out", async () => {
+  const { toRows, fromRows, prepare, validate } = await import("../src/domain.mjs");
+  const defaults = { schema: 1, lang: "zh-CN", habits: [] },
+    value = prepare({
+      schema: 1,
+      lang: "en",
+      habits: [
+        { id: "z", name: "Read", color: "#709fb1", days: [1, 2], start: "2026-12-01", checks: { "2026-12-01": true } },
+        { id: "a", name: "", template: "walk", color: "#709fb1", days: [1], start: "2026-12-01", checks: {} },
+      ],
+    });
+  const rows = toRows(value);
+  assert.equal(rows[1].fields["checks:2026-12-01"], true);
+  assert.deepEqual(fromRows(rows, defaults), value);
+  rows[1].fields["checks:2026-12-01"] = null;
+  assert.deepEqual(fromRows(rows, defaults).habits[0].checks, {});
+  const more = [...rows, { collection: "habits", id: "b", fields: { name: "?" } }];
+  assert.equal(fromRows(more, defaults).habits.length, 2);
+  assert.ok(validate(fromRows(more, defaults)));
+});

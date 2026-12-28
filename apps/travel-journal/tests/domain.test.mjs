@@ -102,3 +102,46 @@ test("journal sorting preserves original ownership and never rearranges trip dat
   assert.strictEqual(entries[0].entry, trips[1].entries[0]);
   assert.deepEqual(trips, before);
 });
+test("records keep everything, and an incomplete one is left out", async () => {
+  const { toRows, fromRows, prepare, validate } = await import("../src/domain.mjs");
+  const defaults = { schema: 1, lang: "zh-CN", trips: [] },
+    day = "2026-12-01",
+    value = prepare({
+      schema: 1,
+      lang: "en",
+      trips: [
+        {
+          id: "t",
+          title: "Lake",
+          destination: "Bern",
+          start: day,
+          end: "2026-12-03",
+          cover: "lake",
+          activities: [
+            { id: "z", title: "Boat", date: day },
+            { id: "a", title: "Lunch", date: day },
+          ],
+          entries: [{ id: "e", title: "", text: "Calm", date: day, photos: [{ assetId: "p" }], created: 3 }],
+          packing: [{ id: "c", name: "Charger", done: true }],
+        },
+      ],
+    });
+  const rows = toRows(value);
+  assert.deepEqual(fromRows(rows, defaults), value);
+  // Moving changes two places and nothing else.
+  const [trip] = value.trips,
+    moved = { ...value, trips: [{ ...trip, activities: moveActivity(trip.activities, "a", -1) }] };
+  assert.deepEqual(prepare(moved), moved);
+  const { difference } = await import("../src/storage.mjs"),
+    [change, ...others] = difference(rows, toRows(moved));
+  assert.deepEqual(others, []);
+  assert.deepEqual(Object.keys(change.value).sort(), ["activities:a:order", "activities:z:order"]);
+  const back = fromRows(toRows(moved), defaults);
+  assert.deepEqual(back.trips[0].activities.map((a) => a.id), ["a", "z"]);
+  // Without its activity.
+  rows[1].fields["activities:z"] = rows[1].fields["activities:z:order"] = null;
+  assert.deepEqual(fromRows(rows, defaults).trips[0].activities.map((a) => a.id), ["a"]);
+  const more = [...rows, { collection: "trips", id: "b", fields: { title: "?" } }];
+  assert.equal(fromRows(more, defaults).trips.length, 1);
+  assert.ok(validate(fromRows(more, defaults)));
+});

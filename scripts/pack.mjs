@@ -9,7 +9,7 @@ export async function definitions() {
   const entries = JSON.parse(await readFile(path.join(root, 'publish.json'), 'utf8'))
   const ids = new Set()
   for (const e of entries) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(e.id) || ids.has(e.id) || !e.name?.en || !e.summary?.en || !e.build?.command?.length || !e.build.output || !e.screenshots?.length) throw Error('Invalid Space definition: ' + e.id)
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(e.id) || ids.has(e.id) || !e.name?.en || !e.summary?.en || !e.build?.command?.length || !e.build.output || !e.screenshots?.length) throw Error('Invalid app definition: ' + e.id)
     ids.add(e.id)
   }
   return entries
@@ -35,8 +35,8 @@ async function checkTree(dir) {
 }
 export async function pack(id, { build = true } = {}) {
   const e = (await definitions()).find(e => e.id === id)
-  if (!e) throw Error('Unknown Space: ' + id)
-  const project = within(path.join(root, 'spaces'), id), output = within(project, e.build.output, true)
+  if (!e) throw Error('Unknown app: ' + id)
+  const project = within(path.join(root, 'apps'), id), output = within(project, e.build.output, true)
   if (build) {
     try { await stat(path.join(project, 'package-lock.json')); execFileSync('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund', '--fetch-timeout=60000', '--fetch-retry-mintimeout=1000', '--fetch-retry-maxtimeout=10000'], { cwd: project, stdio: 'inherit' }) } catch (err) { if (err.code !== 'ENOENT') throw err }
     try {
@@ -68,7 +68,7 @@ export async function pack(id, { build = true } = {}) {
   let commit = 'uncommitted'
   try { commit = execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() } catch {}
   const packageId = id + '-' + commit.slice(0, 12)
-  const assetBase = `https://github.com/danduma/kami-spaces/releases/download/${publicationTag('spaces', commit)}/`
+  const assetBase = `https://github.com/danduma/kami-apps/releases/download/${publicationTag('apps', commit)}/`
   const names = new Set([id + '.zip'])
   const screenshots = []
   for (const source of e.screenshots) {
@@ -78,7 +78,7 @@ export async function pack(id, { build = true } = {}) {
     await cp(input, path.join(dest, name))
   }
   const { build: _, screenshots: __, ...metadata } = e
-  const entry = { ...metadata, sourceUrl: `https://github.com/danduma/kami-spaces/tree/${commit}/spaces/${id}`, packageId, packageUrl: assetBase + id + '.zip', size, assetsUrl: assetBase + 'assets.zip', screenshots }
+  const entry = { ...metadata, sourceUrl: `https://github.com/danduma/kami-apps/tree/${commit}/apps/${id}`, packageId, packageUrl: assetBase + id + '.zip', size, assetsUrl: assetBase + 'assets.zip', screenshots }
   await writeFile(path.join(dest, 'entry.json'), JSON.stringify(entry, null, 2) + '\n')
   await rm(stage, { recursive: true })
   return { archive, directory: dest, entry, commit }

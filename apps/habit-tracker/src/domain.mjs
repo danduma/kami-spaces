@@ -1,4 +1,10 @@
-import { parseDay, shiftDay, dateKey } from "./storage.mjs";
+import {
+  parseDay,
+  shiftDay,
+  dateKey,
+  byOrder,
+  withOrder,
+} from "./storage.mjs";
 export const templates = [
   {
     id: "water",
@@ -126,22 +132,72 @@ export function toggle(habit, date) {
   else checks[date] = true;
   return { ...habit, checks };
 }
+const validHabit = (h) =>
+  typeof h.id === "string" &&
+  typeof h.name === "string" &&
+  Array.isArray(h.days) &&
+  h.days.length > 0 &&
+  h.days.every((n) => Number.isInteger(n) && n >= 0 && n <= 6) &&
+  /^\d{4}-\d{2}-\d{2}$/.test(h.start) &&
+  h.checks &&
+  typeof h.checks === "object" &&
+  colors.includes(h.color);
 export function validate(value) {
   return (
     value?.schema === 1 &&
     ["en", "zh-CN"].includes(value.lang) &&
     Array.isArray(value.habits) &&
-    value.habits.every(
-      (h) =>
-        typeof h.id === "string" &&
-        typeof h.name === "string" &&
-        Array.isArray(h.days) &&
-        h.days.length > 0 &&
-        h.days.every((n) => Number.isInteger(n) && n >= 0 && n <= 6) &&
-        /^\d{4}-\d{2}-\d{2}$/.test(h.start) &&
-        h.checks &&
-        typeof h.checks === "object" &&
-        colors.includes(h.color),
-    )
+    value.habits.every(validHabit)
   );
 }
+
+// In Kami: one record in `habits` for each habit, with a field `checks:<date>` for each
+// day that was done, and `settings/main`.
+export const collections = ["settings", "habits"];
+const CHECK = "checks:";
+const settings = (value) => ({
+  collection: "settings",
+  id: "main",
+  fields: { lang: value.lang },
+});
+const languageOf = (rows, fallback) => {
+  const lang = rows.find((r) => r.collection === "settings" && r.id === "main")
+    ?.fields.lang;
+  return ["en", "zh-CN"].includes(lang) ? lang : fallback;
+};
+export const prepare = (value) => ({
+  ...value,
+  habits: withOrder(value.habits),
+});
+export const toRows = (value) => [
+  settings(value),
+  ...value.habits.map(({ id, checks, ...fields }) => ({
+    collection: "habits",
+    id,
+    fields: {
+      ...fields,
+      ...Object.fromEntries(
+        Object.keys(checks).map((date) => [CHECK + date, true]),
+      ),
+    },
+  })),
+];
+/** Kami can write records too. One that is incomplete is left out and stays as it is. */
+export const fromRows = (rows, defaults) => ({
+  ...defaults,
+  lang: languageOf(rows, defaults.lang),
+  habits: rows
+    .filter((r) => r.collection === "habits")
+    .map(({ id, fields }) => {
+      const habit = { id, checks: {} };
+      for (const [name, value] of Object.entries(fields))
+        if (!name.startsWith(CHECK)) habit[name] = value;
+        else if (value) habit.checks[name.slice(CHECK.length)] = true;
+      habit.name ??= "";
+      habit.color ??= colors[0];
+      habit.days ??= [0, 1, 2, 3, 4, 5, 6];
+      return habit;
+    })
+    .filter(validHabit)
+    .sort(byOrder),
+});

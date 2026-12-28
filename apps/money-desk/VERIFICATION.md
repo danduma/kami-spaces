@@ -1,5 +1,8 @@
 # Verification — 2026-12-04
 
+> This describes the version before 28 December 2026, which stored one JSON document
+> through the old Spaces SDK. The records version is checked by `tests/` and the repository's CI.
+
 The checks below were run against this local source and its complete Vite output.
 Release publication is a separate maintainer action after review.
 

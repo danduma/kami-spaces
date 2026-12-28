@@ -7,7 +7,7 @@ import { publishRelease } from './release.mjs'
 import { previousCatalog, selectIDs, Resources, copyPackage, publicationTag } from './distribution.mjs'
 
 export async function prepareBatch(results, directory = path.join(root, '.output', 'release')) {
-  if (!results.length || results.some(r => r.commit === 'uncommitted' || r.commit !== results[0].commit)) throw Error('All Spaces require one committed source revision')
+  if (!results.length || results.some(r => r.commit === 'uncommitted' || r.commit !== results[0].commit)) throw Error('All apps require one committed source revision')
   await rm(directory, { recursive: true, force: true })
   const stage = path.join(directory, 'assets')
   await mkdir(stage, { recursive: true })
@@ -24,15 +24,15 @@ export async function prepareBatch(results, directory = path.join(root, '.output
   const catalog = path.join(directory, 'catalog.json')
   await writeFile(catalog, JSON.stringify(results.map(r => r.entry).sort((a, b) => a.id.localeCompare(b.id)), null, 2) + '\n')
   const commit = results[0].commit
-  return { repository: 'danduma/kami-spaces', tag: publicationTag('spaces', commit), commit,
-    title: 'Kami Spaces · ' + commit.slice(0, 12), files: [...files, archive, catalog] }
+  return { repository: 'danduma/kami-apps', tag: publicationTag('apps', commit), commit,
+    title: 'Kami Apps · ' + commit.slice(0, 12), files: [...files, archive, catalog] }
 }
 
 export async function publish(selection = 'all', {
   loadDefinitions = definitions,
-  loadPrevious = () => previousCatalog('danduma/kami-spaces', path.join(root, 'catalog.json')),
+  loadPrevious = () => previousCatalog('danduma/kami-apps', path.join(root, 'catalog.json')),
   build = pack,
-  reuse = reuseSpace,
+  reuse = reuseApp,
   prepare = prepareBatch,
   upload = publishRelease,
 } = {}) {
@@ -47,7 +47,7 @@ export async function publish(selection = 'all', {
   await upload(await prepare(results))
 }
 
-async function reuseSpace(entry, resources) {
+async function reuseApp(entry, resources) {
   const directory = path.join(root, '.output', entry.id)
   await rm(directory, { recursive: true, force: true })
   await mkdir(directory, { recursive: true })
@@ -56,12 +56,12 @@ async function reuseSpace(entry, resources) {
   // All previous projects share a bundle; keep one downloader for this publication.
   await resources.copy(entry, entry.id, entry.screenshots, directory)
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
-  const base = `https://github.com/danduma/kami-spaces/releases/download/${publicationTag('spaces', commit)}/`
+  const base = `https://github.com/danduma/kami-apps/releases/download/${publicationTag('apps', commit)}/`
   const { assetBase, ...metadata } = entry
   return { archive, directory, commit, entry: { ...metadata, packageUrl: base + entry.id + '.zip', assetsUrl: base + 'assets.zip' } }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length > 3) throw Error('Usage: node scripts/publish.mjs [all|space-id]')
+  if (process.argv.length > 3) throw Error('Usage: node scripts/publish.mjs [all|app-id]')
   await publish(process.argv[2])
 }

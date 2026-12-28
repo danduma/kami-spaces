@@ -56,7 +56,7 @@ test('unknown IDs, incomplete previous publication and build failure publish not
 })
 
 test('Release has separate application packages, one resource archive and a complete catalog', async t => {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'space-publication-'))
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'app-publication-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const results = []
   for (const id of ['first', 'second']) {
@@ -68,7 +68,7 @@ test('Release has separate application packages, one resource archive and a comp
     results.push({ commit: 'abcdef1234567890', directory, archive, entry: { id, screenshots: ['cover.png'] } })
   }
   const batch = await prepareBatch(results, path.join(dir, 'release'))
-  assert.equal(batch.tag, publicationTag('spaces', 'abcdef1234567890'))
+  assert.equal(batch.tag, publicationTag('apps', 'abcdef1234567890'))
   assert.deepEqual(batch.files.map(f => path.basename(f)), ['first.zip', 'second.zip', 'assets.zip', 'catalog.json'])
   const names = JSON.parse(execFileSync('python3', ['-c', 'import json,sys,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))', batch.files[2]], { encoding: 'utf8' }))
   assert.deepEqual(names, ['first/cover.png', 'second/cover.png'])

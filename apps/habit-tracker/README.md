@@ -37,17 +37,18 @@ CI uses the same locked install and build as local development.
 
 ## 保存 / Persistence
 
-On Host, use the injected `window.kamiSpace` data API, in the `habit-tracker` JSON namespace.
-Other top-level JSON fields are preserved. Writes are debounced and serialized;
-changes made during a write are saved in the next pass. Save failures keep the
-working state and show Retry. An initial read failure never writes defaults over
-existing data. Do not close an application while it still says Saving.
+In Kami, the app uses `window.kami.records`: one record in `habits` for each habit, with a field `checks:<date>` for each day done.
+The language is in `settings/main`. Only fields that changed are written, and the app
+watches its records, so changes from other devices and from Kami appear by themselves.
+Writes are debounced and serialized. A failed save keeps the working state and shows
+Retry; a failed first read never writes anything. An incomplete record is not shown and
+stays as it is.
 
-Standalone browser preview uses a private localStorage key. Browser storage is
-never accessed in the Host sandbox. Installed instances receive fresh, independent
-private data; screenshot fixtures and personal content are not bundled.
+Opened outside Kami, the app keeps everything under one key in localStorage. Browser
+storage is never used inside Kami. A new installation starts empty; screenshot fixtures
+and personal content are not bundled.
 
-The application does not invoke Agents, conversations, plugins or other Spaces.
-Space JSON storage and the existing upload API are its only Host integration.
+The app does not use Agents, conversations, plugins or other apps. Records and uploads
+are all it needs from the Host.
 
 See [DESIGN.md](DESIGN.md) and [SOURCE.md](SOURCE.md).

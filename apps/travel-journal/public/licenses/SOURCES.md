@@ -36,7 +36,7 @@ not the application's MIT license. No people, logos or branded products are depi
 | `src/assets/lake.jpg` | https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1 |
 | `src/assets/coast.jpg` | https://images.unsplash.com/photo-1507525428034-b723cf961d3e |
 
-User-selected photos use the existing Space upload API and remain separate runtime
+User-selected photos use the upload API of Kami Apps and remain separate runtime
 assets. Photo references are private JSON data, never part of a public Release.
 
 ## Glass background

@@ -18,5 +18,5 @@ city sequence again; no private progress is imported.
 This is an independently implemented visual recreation inspired by
 [@sonuv_dev's demonstration](https://x.com/sonuv_dev/status/2127245344522322125),
 not the original source code. The original reference video is not redistributed.
-The scene implementation and Space integration are MIT licensed. Three.js is
+The scene implementation and app integration are MIT licensed. Three.js is
 MIT licensed; see its bundled third-party license notice.

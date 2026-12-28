@@ -1,18 +1,18 @@
-name: Publish Space
+name: Publish Apps
 on:
   push:
     tags: ['publish/**']
   workflow_dispatch:
     inputs:
-      space:
-        description: Space to rebuild; other Spaces are copied from the previous Release
+      app:
+        description: App to rebuild; the others are copied from the previous Release
         required: false
         default: all
         type: string
 permissions:
   contents: write
 concurrency:
-  group: publish-space-catalog
+  group: publish-app-catalog
   cancel-in-progress: false
 jobs:
   publish:
@@ -37,22 +37,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-spaces-npm-${{ hashFiles('.toolchain/kami/build/spaces/package-lock.json', 'spaces/**/package-lock.json') }}
+          key: ${{ runner.os }}-apps-npm-${{ hashFiles('.toolchain/kami/build/apps/package-lock.json', 'apps/**/package-lock.json') }}
       - name: Prepare shared Host dependencies
         run: |
           for attempt in 1 2 3; do
-            if npm --prefix .toolchain/kami/build/spaces ci --ignore-scripts --prefer-offline --no-audit --no-fund --fetch-timeout=60000 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000; then
+            if npm --prefix .toolchain/kami/build/apps ci --ignore-scripts --prefer-offline --no-audit --no-fund --fetch-timeout=60000 --fetch-retry-mintimeout=1000 --fetch-retry-maxtimeout=10000; then
               break
             fi
             if [ "$attempt" = 3 ]; then exit 1; fi
             echo "Dependency download failed; retrying ($attempt/3)."
             sleep 5
           done
-          ln -s "$GITHUB_WORKSPACE/.toolchain/kami/build/spaces/node_modules" node_modules
+          ln -s "$GITHUB_WORKSPACE/.toolchain/kami/build/apps/node_modules" node_modules
           echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
       - run: npm test
-      - name: Build selected Spaces and publish one complete Release
+      - name: Build the selected apps and publish one complete Release
         env:
           GH_TOKEN: ${{ github.token }}
-          SPACE_ID: ${{ inputs.space || 'all' }}
-        run: node scripts/publish.mjs "$SPACE_ID"
+          APP_ID: ${{ inputs.app || 'all' }}
+        run: node scripts/publish.mjs "$APP_ID"

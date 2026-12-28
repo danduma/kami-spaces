@@ -11,7 +11,7 @@ export function Photo({
   t,
   allowRetry = true,
 }) {
-  const sdk = window.kamiSpace;
+  const sdk = window.kami;
   const [state, setState] = useState({
       src: typeof photo === "string" ? covers[photo] : photo?.dataUrl,
       status: photo?.assetId ? "processing" : "ready",
@@ -119,7 +119,7 @@ export function PhotoPicker({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const sdk = window.kamiSpace;
+  const sdk = window.kami;
   async function choose(file) {
     setBusy(true);
     onBusyChange(true);

@@ -15,7 +15,14 @@ import {
   Trash2,
   Leaf,
 } from "lucide-react";
-import { createStore, dateKey, parseDay, shiftDay, newId } from "./storage.mjs";
+import {
+  createStore,
+  dateKey,
+  parseDay,
+  shiftDay,
+  newId,
+  edited,
+} from "./storage.mjs";
 import {
   useAppStore,
   Language,
@@ -36,6 +43,10 @@ import {
   weekRate,
   toggle,
   validate,
+  prepare,
+  collections,
+  toRows,
+  fromRows,
 } from "./domain.mjs";
 import { copy } from "./i18n.mjs";
 import { HabitArtwork } from "./artwork.jsx";
@@ -45,6 +56,10 @@ const store = createStore({
   id: "habit-tracker",
   defaults: () => ({ schema: 1, lang: "zh-CN", habits: [] }),
   validate,
+  prepare,
+  collections,
+  toRows,
+  fromRows,
 });
 function App() {
   const s = useAppStore(store),
@@ -109,7 +124,9 @@ function App() {
     store.update((v) => ({
       ...v,
       habits: f.id
-        ? v.habits.map((h) => (h.id === f.id ? f : h))
+        ? v.habits.map((h) => 
+            h.id === f.id ? { ...h, ...edited(form, f) } : h,
+          )
         : [...v.habits, { ...f, id: newId() }],
     }));
     setForm(null);

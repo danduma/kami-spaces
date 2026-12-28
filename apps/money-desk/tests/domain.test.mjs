@@ -21,3 +21,20 @@ test("monthly totals and category reports exclude other months and other entry t
   assert.equal(breakdown(result.rows)[0].cents, 2000);
   assert.equal(breakdown(result.rows, "income")[0].id, "salary");
 });
+test("records keep everything, and an incomplete one is left out", async () => {
+  const { toRows, fromRows, validate } = await import("../src/domain.mjs");
+  const defaults = { schema: 1, lang: "zh-CN", records: [] },
+    value = {
+      schema: 1,
+      lang: "en",
+      records: [
+        { id: "a", kind: "expense", cents: 100, category: "food", date: "2026-12-01", note: "Tea", created: 5 },
+      ],
+    };
+  const rows = toRows(value);
+  assert.deepEqual(fromRows(rows, defaults), value);
+  assert.deepEqual(fromRows([], defaults), defaults);
+  const more = [...rows, { collection: "records", id: "b", fields: { note: "?" } }];
+  assert.deepEqual(fromRows(more, defaults), value);
+  assert.ok(validate(fromRows(more, defaults)));
+});

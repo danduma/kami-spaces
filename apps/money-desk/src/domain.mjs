@@ -110,20 +110,54 @@ export function breakdown(rows, kind = "expense") {
     .filter((c) => c.cents > 0)
     .sort((a, b) => b.cents - a.cents);
 }
+const validRecord = (r) =>
+  typeof r.id === "string" &&
+  ["income", "expense"].includes(r.kind) &&
+  Number.isSafeInteger(r.cents) &&
+  r.cents > 0 &&
+  /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+  categories.some((c) => c.id === r.category && c.kind === r.kind) &&
+  typeof r.note === "string";
 export function validate(value) {
   return (
     value?.schema === 1 &&
     ["en", "zh-CN"].includes(value.lang) &&
     Array.isArray(value.records) &&
-    value.records.every(
-      (r) =>
-        typeof r.id === "string" &&
-        ["income", "expense"].includes(r.kind) &&
-        Number.isSafeInteger(r.cents) &&
-        r.cents > 0 &&
-        /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
-        categories.some((c) => c.id === r.category && c.kind === r.kind) &&
-        typeof r.note === "string",
-    )
+    value.records.every(validRecord)
   );
 }
+
+// In Kami: one record in `records` for each entry, and `settings/main`.
+export const collections = ["settings", "records"];
+const settings = (value) => ({
+  collection: "settings",
+  id: "main",
+  fields: { lang: value.lang },
+});
+const languageOf = (rows, fallback) => {
+  const lang = rows.find((r) => r.collection === "settings" && r.id === "main")
+    ?.fields.lang;
+  return ["en", "zh-CN"].includes(lang) ? lang : fallback;
+};
+export const toRows = (value) => [
+  settings(value),
+  ...value.records.map(({ id, ...fields }) => ({
+    collection: "records",
+    id,
+    fields,
+  })),
+];
+/** Kami can write records too. One that is incomplete is left out and stays as it is. */
+export const fromRows = (rows, defaults) => ({
+  ...defaults,
+  lang: languageOf(rows, defaults.lang),
+  records: rows
+    .filter((r) => r.collection === "records")
+    .map(({ id, fields }) => ({
+      ...fields,
+      id,
+      note: fields.note ?? "",
+      created: fields.created ?? 0,
+    }))
+    .filter(validRecord),
+});

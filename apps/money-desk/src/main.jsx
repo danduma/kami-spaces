@@ -28,7 +28,7 @@ import {
   Gift as GiftIcon,
   Plus as AddIcon,
 } from "@phosphor-icons/react";
-import { createStore, newId, dateKey, parseDay } from "./storage.mjs";
+import { createStore, newId, dateKey, parseDay, edited } from "./storage.mjs";
 import {
   useAppStore,
   Language,
@@ -46,6 +46,9 @@ import {
   monthly,
   breakdown,
   validate,
+  collections,
+  toRows,
+  fromRows,
 } from "./domain.mjs";
 import { copy } from "./i18n.mjs";
 import "./base.css";
@@ -66,6 +69,9 @@ const store = createStore({
   id: "money-desk",
   defaults: () => ({ schema: 1, lang: "zh-CN", records: [] }),
   validate,
+  collections,
+  toRows,
+  fromRows,
 });
 function App() {
   const s = useAppStore(store),
@@ -114,7 +120,9 @@ function App() {
     store.update((v) => ({
       ...v,
       records: form.id
-        ? v.records.map((r) => (r.id === form.id ? { ...r, ...record } : r))
+        ? v.records.map((r) => 
+            r.id === form.id ? { ...r, ...edited(form, record) } : r,
+          )
         : [...v.records, { ...record, id: newId(), created: Date.now() }],
     }));
     setMonth(record.date.slice(0, 7));
@@ -243,7 +251,7 @@ function App() {
           </span>
           <div>
             <strong>{t.title}</strong>
-            <p>{en ? "GO BOT SPACE" : "GO BOT SPACE"}</p>
+            <p>KAMI APP</p>
           </div>
         </div>
         <nav

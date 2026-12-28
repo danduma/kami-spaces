@@ -26,7 +26,14 @@ import {
   Shapes,
   Navigation,
 } from "lucide-react";
-import { createStore, dateKey, parseDay, newId, shiftDay } from "./storage.mjs";
+import {
+  createStore,
+  dateKey,
+  parseDay,
+  newId,
+  shiftDay,
+  edited,
+} from "./storage.mjs";
 import {
   useAppStore,
   Language,
@@ -38,7 +45,16 @@ import {
   Field,
   useTitle,
 } from "./ui.jsx";
-import { tripDays, moveActivity, resizeTrip, validate } from "./domain.mjs";
+import {
+  tripDays,
+  moveActivity,
+  resizeTrip,
+  validate,
+  prepare,
+  collections,
+  toRows,
+  fromRows,
+} from "./domain.mjs";
 import { copy } from "./i18n.mjs";
 import { Photo, PhotoPicker, covers } from "./media.jsx";
 import { TripCarousel } from "./TripCarousel.jsx";
@@ -51,6 +67,10 @@ const store = createStore({
   id: "travel-journal",
   defaults: () => ({ schema: 1, lang: "zh-CN", trips: [] }),
   validate,
+  prepare,
+  collections,
+  toRows,
+  fromRows,
 });
 function App() {
   const s = useAppStore(store),
@@ -122,7 +142,13 @@ function App() {
         store.update((v) => ({
           ...v,
           trips: v.trips.map((tr) =>
-            tr.id === tripForm.id ? resizeTrip(tr, data).trip : tr,
+            tr.id === tripForm.id
+              ? resizeTrip(tr, {
+                  ...edited(tripForm, data),
+                  start: data.start,
+                  end: data.end,
+                }).trip
+              : tr,
           ),
         }));
       else {
@@ -910,7 +936,9 @@ function App() {
             updateTrip((tr) => ({
               ...tr,
               activities: f.id
-                ? tr.activities.map((a) => (a.id === f.id ? f : a))
+                ? tr.activities.map((a) =>
+                    a.id === f.id ? { ...a, ...edited(activityForm, f) } : a,
+                  )
                 : [...tr.activities, { ...f, id: newId() }],
             }));
             setSelected(f.date);
@@ -949,7 +977,9 @@ function App() {
                 ...tr,
                 entries: entry.id
                   ? tr.entries.map((existing) =>
-                      existing.id === id ? entry : existing,
+                      existing.id === id
+                        ? { ...existing, ...edited(entryForm.entry, entry) }
+                        : existing,
                     )
                   : [...tr.entries, { ...entry, id, created: Date.now() }],
               }),

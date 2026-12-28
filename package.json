@@ -1,5 +1,5 @@
 {
-  "name": "kami-spaces",
+  "name": "kami-apps",
   "private": true,
   "type": "module",
   "engines": {"node": ">=22.12"},
