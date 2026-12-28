@@ -146,5 +146,35 @@
       "market/mobile.png"
     ],
     "icon": "map"
+  },
+  {
+    "id": "my-travel-globe",
+    "name": {
+      "en": "My Travel Globe",
+      "zh-CN": "我的旅行地球仪"
+    },
+    "summary": {
+      "en": "Spin a globe of your stays and see how long you spent in each place.",
+      "zh-CN": "转动地球仪，回顾足迹，查看每个地方的停留时间。"
+    },
+    "description": {
+      "en": "Add stays, explore a timeline and filter by place, year or status. Overlapping nights count once. Start empty or ask Kami to help reconstruct trips from your own email if connected. The Space does not access email. Interface in English.",
+      "zh-CN": "手动记录停留，按地点、年份或状态筛选时间线，重叠的夜晚只算一次。初始记录为空。如果已连接邮箱，可请 Kami 协助整理自己的旅行历史。此空间不会直接读取邮件。界面为英文。"
+    },
+    "maintainer": "Kami",
+    "license": "MIT / ISC / Natural Earth public domain",
+    "build": {
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "output": "dist"
+    },
+    "screenshots": [
+      "market/cover.png",
+      "market/mobile.png"
+    ],
+    "icon": "map"
   }
 ]
