@@ -28,7 +28,7 @@ environment or install the project's declared dependencies normally.
 | `apps/money-desk` | 记账工作台 | Money Desk |
 | `apps/habit-tracker` | 习惯打卡 | Habit Tracker |
 | `apps/travel-journal` | 旅行手帐 | Travel Journal |
-| `apps/my-travel-globe` | 我的旅行地球仪 | My Travel Globe |
+| `apps/my-travel-globe` (not in the market yet) | 我的旅行地球仪 | My Travel Globe |
 
 All applications are ordinary Vite source projects. CI runs each project's
 locked dependency install, optional tests and build, then packages its complete

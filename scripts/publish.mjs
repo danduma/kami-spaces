@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { definitions, pack, root } from './pack.mjs'
+import { listed, pack, root } from './pack.mjs'
 import { publishRelease } from './release.mjs'
 import { previousCatalog, selectIDs, Resources, copyPackage, publicationTag } from './distribution.mjs'
 
@@ -29,7 +29,7 @@ export async function prepareBatch(results, directory = path.join(root, '.output
 }
 
 export async function publish(selection = 'all', {
-  loadDefinitions = definitions,
+  loadDefinitions = listed,
   loadPrevious = () => previousCatalog('kamiagent/kami-apps', path.join(root, 'catalog.json')),
   build = pack,
   reuse = reuseApp,

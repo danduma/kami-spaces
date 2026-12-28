@@ -14,6 +14,8 @@ export async function definitions() {
   }
   return entries
 }
+/** The apps for the market. One with `"publish": false` is built and checked, and stays out of it. */
+export const listed = async (load = definitions) => (await load()).filter(e => e.publish !== false)
 export function within(base, name, allowRoot = false) {
   const result = path.resolve(base, name)
   if (!(allowRoot && result === base) && !result.startsWith(base + path.sep)) throw Error('Path must stay within the project: ' + name)

@@ -3,7 +3,7 @@ import test from 'node:test'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { definitions, pack, root, within } from '../scripts/pack.mjs'
+import { definitions, listed, pack, root, within } from '../scripts/pack.mjs'
 
 test('public IDs are stable, package folders are transport-only, and source remains editable', async () => {
   const entries = await definitions()
@@ -27,4 +27,9 @@ test('public IDs are stable, package folders are transport-only, and source rema
 test('build and asset paths cannot leave the project', () => {
   assert.throws(() => within(root, '../outside'))
   assert.throws(() => within(root, '.'))
+})
+
+test('an app that is held back is defined and not listed', async () => {
+  const all = [{ id: 'first' }, { id: 'second', publish: false }, { id: 'third', publish: true }]
+  assert.deepEqual((await listed(async () => all)).map(e => e.id), ['first', 'third'])
 })

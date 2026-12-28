@@ -7,6 +7,9 @@ Add an ordinary static browser application under `apps/<public-id>/`. Add its
 English and Chinese display metadata, build command, output directory and real
 screenshots to `publish.json`. IDs are stable lowercase words separated by hyphens.
 
+An app with `"publish": false` in `publish.json` is built and checked by CI and stays
+out of the market. Remove the line once it has passed its security audit.
+
 Apps do not have market categories. The optional `icon` field selects a
 monochrome list icon: `wallet`, `calendar`, `map`, `gamepad`, `layers` or `book`.
 Missing or unknown names use `layers`. Screenshots remain available for the
