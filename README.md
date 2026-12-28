@@ -28,6 +28,7 @@ environment or install the project's declared dependencies normally.
 | `apps/money-desk` | 记账工作台 | Money Desk |
 | `apps/habit-tracker` | 习惯打卡 | Habit Tracker |
 | `apps/travel-journal` | 旅行手帐 | Travel Journal |
+| `apps/my-travel-globe` | 我的旅行地球仪 | My Travel Globe |
 
 All applications are ordinary Vite source projects. CI runs each project's
 locked dependency install, optional tests and build, then packages its complete
@@ -37,10 +38,14 @@ Project-specific dependency versions are pinned in each `package-lock.json`.
 Source listings in `publish.json` become market entries only after an explicit
 successful Release; `catalog.json` remains the published directory.
 
-The three everyday applications have a persistent Chinese/English toggle, independent
-private records, phone and desktop layouts, and no Agent or plugin business
-integration. Money Desk tracks manual CNY entries; Habit Tracker provides check-ins
-and calendar backfill; Travel Journal keeps itineraries, photo memories and packing.
+All of them are made for Kami Apps and run only inside Kami: they use its title bar,
+back gesture, language, safe areas and, where they have dialogs, its confirmations.
+The four that keep something use its private records, so a change made on another
+device or by Kami appears at once. Money Desk tracks manual CNY entries; Habit Tracker
+provides check-ins and calendar backfill; Travel Journal keeps itineraries, photo
+memories and packing; My Travel Globe shows the places and stays of a lifetime on a
+globe. Money Desk and Habit Tracker also appear as a widget in the chat. Money Desk,
+Habit Tracker and My Travel Globe follow the light or dark theme.
 Fresh installations do not include the sample data used in market screenshots.
 
 See each project's `SOURCE.md` and `LICENSE` for provenance and third-party terms.

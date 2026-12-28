@@ -50,20 +50,20 @@ const DEAD = 0.18;
 // The low edge for the controls: over the month's ruler and the music credit, and higher while the follow toast sits
 // along the bottom. On a phone on its side there is little height, so the buttons go in one row of three over two.
 const CSS = `
-.cv-hud { --portal-low: calc(max(10px, env(safe-area-inset-bottom)) + 84px); }
-.cv-hud:has(.cv-follow) { --portal-low: calc(max(10px, env(safe-area-inset-bottom)) + 148px); }
+.cv-hud { --portal-low: calc(max(10px, var(--kami-safe-bottom, 0px)) + 84px); }
+.cv-hud:has(.cv-follow) { --portal-low: calc(max(10px, var(--kami-safe-bottom, 0px)) + 148px); }
 .portal-stick, .portal-pad { display: none; }
 @media (pointer: coarse), (max-width: 720px) {
   .cv-hud:has(.portal-stick) .cv-title { display: none; }
   .cv-canvas, .cv-canvas canvas { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
-  .portal-stick { display: block; position: fixed; left: max(18px, env(safe-area-inset-left)); bottom: var(--portal-low); z-index: 30; width: 124px; height: 124px; border-radius: 50%; pointer-events: auto; border: 1px solid rgba(255,255,255,0.18); background: radial-gradient(circle, rgba(14,14,18,0.18), rgba(14,14,18,0.42)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); touch-action: none; user-select: none; -webkit-user-select: none; transition: bottom 0.3s ease; }
+  .portal-stick { display: block; position: fixed; left: max(18px, var(--kami-safe-left, 0px)); bottom: var(--portal-low); z-index: 30; width: 124px; height: 124px; border-radius: 50%; pointer-events: auto; border: 1px solid rgba(255,255,255,0.18); background: radial-gradient(circle, rgba(14,14,18,0.18), rgba(14,14,18,0.42)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); touch-action: none; user-select: none; -webkit-user-select: none; transition: bottom 0.3s ease; }
   .portal-stick::before { content: ""; position: absolute; inset: -22px; border-radius: 50%; }
   .portal-stick::after { content: ""; position: absolute; inset: 10px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.12); pointer-events: none; }
   .portal-stick-knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(236,236,242,0.82); box-shadow: 0 4px 16px rgba(0,0,0,0.45); pointer-events: none; transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1); }
   .portal-stick.on .portal-stick-knob { transition: none; background: #fff; }
   .portal-stick small, .portal-pad small { position: absolute; left: 0; right: 0; top: calc(100% + 6px); text-align: center; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(236,236,242,0.7); text-shadow: 0 1px 6px rgba(0,0,0,0.8); pointer-events: none; transition: opacity 0.4s ease; }
   .portal-stick.used small { opacity: 0; }
-  .portal-pad { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: var(--portal-low); z-index: 30; display: grid; grid-template-columns: repeat(2, 60px); gap: 10px; pointer-events: none; transition: bottom 0.3s ease; }
+  .portal-pad { position: fixed; right: max(16px, var(--kami-safe-right, 0px)); bottom: var(--portal-low); z-index: 30; display: grid; grid-template-columns: repeat(2, 60px); gap: 10px; pointer-events: none; transition: bottom 0.3s ease; }
   .portal-pad button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 60px; height: 60px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18); background: rgba(14,14,18,0.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #eeeef4; font: inherit; font-size: 14px; letter-spacing: 0.03em; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; transition: opacity 0.2s ease; }
   .portal-pad button:active { transform: scale(0.93); background: rgba(50,50,62,0.75); }
   .portal-pad button.main { border-color: rgba(255,200,140,0.55); }
@@ -71,7 +71,7 @@ const CSS = `
   .portal-pad button[hidden] { display: flex; visibility: hidden; opacity: 0; pointer-events: none; }
 }
 @media ${TOUCH_QUERY} and (orientation: landscape) and (max-height: 520px) {
-  .cv-hud { --portal-low: calc(max(10px, env(safe-area-inset-bottom)) + 62px); }
+  .cv-hud { --portal-low: calc(max(10px, var(--kami-safe-bottom, 0px)) + 62px); }
   .portal-stick { width: 110px; height: 110px; }
   .portal-pad { grid-template-columns: repeat(3, 56px); gap: 8px; }
   .portal-pad button { width: 56px; height: 56px; }

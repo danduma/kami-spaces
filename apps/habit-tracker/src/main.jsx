@@ -29,10 +29,8 @@ import {
   SaveState,
   Loading,
   Modal,
-  Confirm,
   Empty,
   Field,
-  useTitle,
 } from "./ui.jsx";
 import {
   templates,
@@ -50,20 +48,32 @@ import {
 } from "./domain.mjs";
 import { copy } from "./i18n.mjs";
 import { HabitArtwork } from "./artwork.jsx";
+import {
+  app,
+  language,
+  useBack,
+  useTile,
+  useTitle,
+} from "./kami.jsx";
+import "./kami.css";
+import "./theme.css";
 import "./base.css";
 import "./style.css";
 const store = createStore({
-  id: "habit-tracker",
-  defaults: () => ({ schema: 1, lang: "zh-CN", habits: [] }),
+  defaults: () => ({ schema: 1, lang: language(), habits: [] }),
   validate,
   prepare,
   collections,
   toRows,
   fromRows,
 });
+const nameOf = (habit, en) =>
+  habit.name ||
+  templates.find((a) => a.id === habit.template)?.[en ? "en" : "zh"] ||
+  "";
 function App() {
   const s = useAppStore(store),
-    lang = s.value?.lang ?? "zh-CN",
+    lang = s.value?.lang ?? language(),
     en = lang === "en",
     t = copy[lang];
   useTitle(t.title, lang);
@@ -72,20 +82,19 @@ function App() {
     [selected, setSelected] = useState(dateKey()),
     [month, setMonth] = useState(dateKey().slice(0, 7)),
     [form, setForm] = useState(null),
-    [choosing, setChoosing] = useState(false),
-    [deleting, setDeleting] = useState(null);
+    [choosing, setChoosing] = useState(false);
   useEffect(() => {
     const id = setInterval(() => setToday(dateKey()), 30000);
     return () => clearInterval(id);
   }, []);
+  useBack(tab === "today" ? null : () => setTab("today"));
+  const now = completion(s.value?.habits ?? [], today);
+  useTile(
+    !s.value ? null : now.total ? `${now.done} / ${now.total} · ${t.today}` : "",
+  );
   if (!s.value) return <Loading phase={s.phase} retry={() => store.retry()} />;
   const habits = s.value.habits,
-    title = (h) =>
-      h.name ||
-      (en
-        ? templates.find((a) => a.id === h.template)?.en
-        : templates.find((a) => a.id === h.template)?.zh) ||
-      "",
+    title = (h) => nameOf(h, en),
     localDay = (d, options) =>
       new Intl.DateTimeFormat(lang, options).format(parseDay(d)),
     due = completion(habits, selected),
@@ -120,6 +129,20 @@ function App() {
       ...v,
       habits: v.habits.map((a) => (a.id === h.id ? toggle(a, selected) : a)),
     }));
+  const remove = async (id) => {
+    const sure = await app.ui.confirm({
+      title: t.deleteTitle,
+      text: t.deleteText,
+      confirm: t.delete,
+      cancel: t.cancel,
+      danger: true,
+    });
+    if (!sure) return;
+    store.update((v) => ({
+      ...v,
+      habits: v.habits.filter((h) => h.id !== id),
+    }));
+  };
   const save = (f) => {
     store.update((v) => ({
       ...v,
@@ -626,23 +649,8 @@ function App() {
           onClose={() => setForm(null)}
           onSave={save}
           onDelete={() => {
-            setDeleting(form.id);
+            void remove(form.id);
             setForm(null);
-          }}
-        />
-      )}
-      {deleting && (
-        <Confirm
-          lang={lang}
-          title={t.deleteTitle}
-          description={t.deleteText}
-          onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            store.update((v) => ({
-              ...v,
-              habits: v.habits.filter((h) => h.id !== deleting),
-            }));
-            setDeleting(null);
           }}
         />
       )}
@@ -798,4 +806,85 @@ function HabitForm({ initial, title, t, days, en, onSave, onClose, onDelete }) {
     </Modal>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+/** In a chat: the habits of today, to check off. */
+function Widget() {
+  const s = useAppStore(store),
+    lang = s.value?.lang ?? language(),
+    en = lang === "en",
+    t = copy[lang],
+    [today, setToday] = useState(dateKey()),
+    most = 5;
+  useTitle(t.title, lang);
+  useEffect(() => {
+    const id = setInterval(() => setToday(dateKey()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  if (!s.value) return <Loading phase={s.phase} retry={() => store.retry()} />;
+  const { due, done, total } = completion(s.value.habits, today);
+  if (!total)
+    return (
+      <Empty
+        icon={Leaf}
+        title={s.value.habits.length ? t.notScheduled : t.noHabits}
+        detail={s.value.habits.length ? t.notScheduledText : t.noHabitsText}
+        action={t.add}
+        onAction={() => app.ui.expand()}
+      />
+    );
+  // Those that are done go last, so that what is left is always in sight.
+  const list = [...due].sort(
+    (a, b) =>
+      !!a.checks[today] - !!b.checks[today] ||
+      (a.time || "99:99").localeCompare(b.time || "99:99"),
+  );
+  return (
+    <div className="habit-widget">
+      <p>
+        {t.today} · {done} / {total} {t.completed}
+      </p>
+      {list.slice(0, most).map((h) => {
+        const checked = !!h.checks[today];
+        return (
+          <article className={"habit-row " + (checked ? "checked" : "")} key={h.id}>
+            <span className="habit-main">
+              <HabitArtwork icon={h.icon} />
+              <span className="habit-row-text">
+                <strong>{nameOf(h, en)}</strong>
+                <span className="habit-streak">
+                  <Flame size={12} />
+                  {streak(h, today)} {t.days}
+                </span>
+              </span>
+            </span>
+            <button
+              className="check-button"
+              aria-label={`${checked ? t.undo : t.mark}: ${nameOf(h, en)}`}
+              aria-pressed={checked}
+              onClick={() =>
+                store.update((v) => ({
+                  ...v,
+                  habits: v.habits.map((a) =>
+                    a.id === h.id ? toggle(a, today) : a,
+                  ),
+                }))
+              }
+            >
+              {checked ? <Check size={22} /> : <span />}
+            </button>
+          </article>
+        );
+      })}
+      {total > most && (
+        <button className="text-button" onClick={() => app.ui.expand()}>
+          {t.all} ({total})
+        </button>
+      )}
+      {s.phase === "save-error" && (
+        <SaveState phase={s.phase} lang={lang} retry={() => store.retry()} />
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")).render(
+  app ? app.place === "chat" ? <Widget /> : <App /> : <p>Open this app in Kami · 请在 Kami 中打开</p>,
+);

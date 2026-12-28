@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Photo } from "./media.jsx";
+import { Choice } from "./kami.jsx";
 import { Empty, Modal, SaveState } from "./ui.jsx";
 import { journalEntries } from "./domain.mjs";
 import "./journal.css";
@@ -40,21 +41,17 @@ export function JournalCollection({
               placeholder={t.searchJournal}
             />
           </div>
-          <label className="journal-trip-filter">
-            <span className="sr-only">{t.filterJournalTrip}</span>
-            <select
-              aria-label={t.filterJournalTrip}
+          <div className="journal-trip-filter">
+            <Choice
+              label={t.filterJournalTrip}
               value={tripId}
-              onChange={(e) => onTrip(e.target.value)}
-            >
-              <option value="">{t.allJournalTrips}</option>
-              {trips.map((trip) => (
-                <option key={trip.id} value={trip.id}>
-                  {trip.title}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={onTrip}
+              options={[
+                { value: "", label: t.allJournalTrips },
+                ...trips.map((trip) => ({ value: trip.id, label: trip.title })),
+              ]}
+            />
+          </div>
         </div>
       )}
       {entries.length ? (

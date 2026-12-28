@@ -40,10 +40,8 @@ import {
   SaveState,
   Loading,
   Modal,
-  Confirm,
   Empty,
   Field,
-  useTitle,
 } from "./ui.jsx";
 import {
   tripDays,
@@ -61,11 +59,19 @@ import { TripCarousel } from "./TripCarousel.jsx";
 import { JournalCollection, EntryReader } from "./Journal.jsx";
 import glassLandscape from "./assets/forest-dusk.jpg";
 import "./base.css";
+import {
+  app,
+  Choice,
+  language,
+  useBack,
+  useTile,
+  useTitle,
+} from "./kami.jsx";
+import "./kami.css";
 import "./style.css";
 import "./appearance.css";
 const store = createStore({
-  id: "travel-journal",
-  defaults: () => ({ schema: 1, lang: "zh-CN", trips: [] }),
+  defaults: () => ({ schema: 1, lang: language(), trips: [] }),
   validate,
   prepare,
   collections,
@@ -74,7 +80,7 @@ const store = createStore({
 });
 function App() {
   const s = useAppStore(store),
-    lang = s.value?.lang ?? "zh-CN",
+    lang = s.value?.lang ?? language(),
     en = lang === "en",
     t = copy[lang];
   useTitle(t.title, lang);
@@ -90,8 +96,25 @@ function App() {
     [tripForm, setTripForm] = useState(null),
     [activityForm, setActivityForm] = useState(null),
     [entryForm, setEntryForm] = useState(null),
-    [confirm, setConfirm] = useState(null),
     [item, setItem] = useState("");
+  useBack(
+    active
+      ? () => setActive(null)
+      : rootView === "trips"
+        ? null
+        : () => setRootView("trips"),
+  );
+  // The trip that is on, or else the next one.
+  const next = [...(s.value?.trips ?? [])]
+    .filter((tr) => tr.end >= dateKey())
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  useTile(
+    !s.value
+      ? null
+      : next
+        ? `${new Intl.DateTimeFormat(lang, { month: "short", day: "numeric" }).format(parseDay(next.start))} · ${next.title}`
+        : "",
+  );
   if (!s.value) return <Loading phase={s.phase} retry={() => store.retry()} />;
   const trips = s.value.trips,
     trip = trips.find((tr) => tr.id === active),
@@ -131,6 +154,16 @@ function App() {
     setSelected(tr.start <= today && tr.end >= today ? today : tr.start);
     window.scrollTo(0, 0);
   };
+  const ask = async ({ title, description, customLabel, action }) => {
+    const sure = await app.ui.confirm({
+      title,
+      text: description,
+      confirm: customLabel ?? t.deleteLabel,
+      cancel: t.cancel,
+      danger: true,
+    });
+    if (sure) action();
+  };
   const updateTrip = (fn, ownerId = active) =>
     store.update((v) => ({
       ...v,
@@ -165,13 +198,12 @@ function App() {
       if (tripForm.id && (selected < data.start || selected > data.end))
         setSelected(data.start);
       setTripForm(null);
-      setConfirm(null);
     };
     if (tripForm.id) {
       const existing = trips.find((tr) => tr.id === tripForm.id),
         { lost } = resizeTrip(existing, data);
       if (lost) {
-        setConfirm({
+        void ask({
           title: t.resizeWarning + " " + lost,
           description: t.resizeText,
           customLabel: t.confirmResize,
@@ -183,7 +215,7 @@ function App() {
     save();
   };
   const remove = (type, id, ownerId = active) =>
-    setConfirm({
+    void ask({
       title: t["delete" + type],
       description: t["delete" + type + "Text"],
       action: () => {
@@ -209,7 +241,6 @@ function App() {
           reading?.entryId === id
         )
           setReading(null);
-        setConfirm(null);
       },
     });
   const addTrip = () =>
@@ -867,7 +898,7 @@ function App() {
                       <button
                         className="text-button clear-packed"
                         onClick={() =>
-                          setConfirm({
+                          ask({
                             title: t.clearPackedTitle,
                             description: t.clearPackedText,
                             action: () => {
@@ -875,7 +906,6 @@ function App() {
                                 ...tr,
                                 packing: tr.packing.filter((p) => !p.done),
                               }));
-                              setConfirm(null);
                             },
                           })
                         }
@@ -946,7 +976,7 @@ function App() {
           }}
         />
       )}
-      {readingEntry && !entryForm && !confirm && (
+      {readingEntry && !entryForm && (
         <EntryReader
           trip={readingTrip}
           entry={readingEntry}
@@ -996,28 +1026,6 @@ function App() {
           }}
         />
       )}
-      {confirm &&
-        (confirm.customLabel ? (
-          <Modal title={confirm.title} onClose={() => setConfirm(null)}>
-            <p className="muted">{confirm.description}</p>
-            <div className="form-actions">
-              <button className="secondary" onClick={() => setConfirm(null)}>
-                {t.cancel}
-              </button>
-              <button className="danger" onClick={confirm.action}>
-                {confirm.customLabel}
-              </button>
-            </div>
-          </Modal>
-        ) : (
-          <Confirm
-            lang={lang}
-            title={confirm.title}
-            description={confirm.description}
-            onClose={() => setConfirm(null)}
-            onConfirm={confirm.action}
-          />
-        ))}
     </div>
   );
 }
@@ -1265,12 +1273,12 @@ function EntryForm({ initial, trips, t, onClose, onSave }) {
         <div className="form-grid">
           <Field label={t.belongsToTrip} className="span-2">
             {initial.chooseTrip ? (
-              <select
-                aria-label={t.belongsToTrip}
-                required
+              <Choice
+                label={t.belongsToTrip}
+                placeholder={t.chooseJournalTrip}
                 value={ownerId}
-                onChange={(e) => {
-                  const id = e.target.value;
+                options={trips.map((tr) => ({ value: tr.id, label: tr.title }))}
+                onChange={(id) => {
                   setOwnerId(id);
                   const owner = trips.find((tr) => tr.id === id);
                   if (owner)
@@ -1284,14 +1292,7 @@ function EntryForm({ initial, trips, t, onClose, onSave }) {
                             : v.date,
                     }));
                 }}
-              >
-                <option value="">{t.chooseJournalTrip}</option>
-                {trips.map((owner) => (
-                  <option key={owner.id} value={owner.id}>
-                    {owner.title}
-                  </option>
-                ))}
-              </select>
+              />
             ) : (
               <input readOnly value={trip?.title || ""} />
             )}
@@ -1371,4 +1372,6 @@ function EntryForm({ initial, trips, t, onClose, onSave }) {
     </Modal>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  app ? <App /> : <p>Open this app in Kami · 请在 Kami 中打开</p>,
+);

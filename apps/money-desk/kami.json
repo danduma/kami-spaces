@@ -1,0 +1,14 @@
+{
+  "icon": "wallet",
+  "accent": "#6644c4",
+  "titleBar": "standard",
+  "widget": {
+    "height": 300,
+    "example": {
+      "kind": "expense",
+      "amount": "12.50",
+      "category": "food",
+      "note": "Lunch"
+    }
+  }
+}

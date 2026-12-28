@@ -6,12 +6,29 @@ or `docs: ...` commit and PR titles. Keep unrelated changes separate.
 Add an ordinary static browser application under `apps/<public-id>/`. Add its
 English and Chinese display metadata, build command, output directory and real
 screenshots to `publish.json`. IDs are stable lowercase words separated by hyphens.
-Do not add a special runtime manifest or impose an internal asset layout.
 
 Apps do not have market categories. The optional `icon` field selects a
 monochrome list icon: `wallet`, `calendar`, `map`, `gamepad`, `layers` or `book`.
 Missing or unknown names use `layers`. Screenshots remain available for the
 Web/Desktop market; the mobile market uses a text list without screenshots.
+
+## Made for Kami Apps
+
+Kami's [guide to its app platform](https://github.com/kamiagent/kami/blob/main/internal/host/skills/app-builder/references/platform.md)
+describes the SDK. `npm test` checks the points marked with *.
+
+- `kami.json`* beside `package.json` with `icon`, `accent` and `titleBar`, and `widget`
+  if the app is useful inside a chat. Leave out `name`, so the market's title in the
+  owner's language stays.
+- Give the title bar its title with `kami.ui.setTitle`*, close dialogs and panels with
+  `kami.ui.onBack`, and ask with `kami.ui.confirm` before something is deleted.
+- Keep data in `kami.records`, one record for each thing, and watch it. Never use browser
+  storage for it. Describe the records in the project's README or `SOURCE.md`, since Kami
+  reads and writes them too.
+- Start in `kami.environment.language`, and respect `reducedMotion`.
+- Use `--kami-safe-top` and the other three* rather than `env(safe-area-inset-top)`.
+  Follow `html[data-kami-theme]`, unless one fixed look belongs to the app.
+- No native `<select>`*. `src/kami.jsx` of Money Desk has a list, `Choice`, to copy.
 
 The output must contain `index.html` and all code/media it needs, use relative
 asset URLs, and fit the Host's 512 MiB / 4096-file application limits. Keep source

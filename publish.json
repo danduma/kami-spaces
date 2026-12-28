@@ -158,8 +158,8 @@
       "zh-CN": "转动地球仪，回顾足迹，查看每个地方的停留时间。"
     },
     "description": {
-      "en": "Add stays, explore a timeline and filter by place, year or status. Overlapping nights count once. Start empty or ask Kami to help reconstruct trips from your own email if connected. The Space does not access email. Interface in English.",
-      "zh-CN": "手动记录停留，按地点、年份或状态筛选时间线，重叠的夜晚只算一次。初始记录为空。如果已连接邮箱，可请 Kami 协助整理自己的旅行历史。此空间不会直接读取邮件。界面为英文。"
+      "en": "Add stays, explore a timeline and filter by place, year or status. Overlapping nights count once. Start empty or ask Kami to help reconstruct trips from your own email if connected. The app does not read email itself. Interface in English.",
+      "zh-CN": "手动记录停留，按地点、年份或状态筛选时间线，重叠的夜晚只算一次。初始记录为空。如果已连接邮箱，可请 Kami 协助整理自己的旅行历史。此应用不会直接读取邮件。界面为英文。"
     },
     "maintainer": "Kami",
     "license": "MIT / ISC / Natural Earth public domain",

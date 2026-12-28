@@ -26,7 +26,7 @@ body {
 }
 button,
 input,
-select,
+.choice-button,
 textarea {
   font: inherit;
 }
@@ -37,7 +37,7 @@ button {
 button,
 a,
 input,
-select,
+.choice-button,
 textarea {
   -webkit-tap-highlight-color: transparent;
 }
@@ -57,7 +57,7 @@ a:focus-visible {
 }
 input,
 textarea,
-select {
+.choice-button {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -70,7 +70,7 @@ select {
 }
 input:focus,
 textarea:focus,
-select:focus {
+.choice-button:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--soft);
 }
@@ -206,7 +206,7 @@ img {
   min-height: 36px;
 }
 .save-state.error {
-  color: #d35243;
+  color: var(--text-d35243);
 }
 .page-heading {
   display: flex;
@@ -262,10 +262,10 @@ img {
 }
 .form-actions .delete-action {
   margin-right: auto;
-  color: #c74c45;
+  color: var(--text-c74c45);
 }
 .form-error {
-  color: #cf4e43;
+  color: var(--text-cf4e43);
   font-size: 14px;
   margin-top: 12px;
 }
@@ -511,7 +511,7 @@ button:active {
     left: 0;
     right: 0;
     background: var(--surface);
-    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    padding: 8px 12px max(8px, var(--kami-safe-bottom, 0px));
     border-top: 1px solid var(--line);
     z-index: 10;
     justify-content: space-around;

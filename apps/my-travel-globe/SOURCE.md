@@ -1,16 +1,18 @@
 # My Travel Globe
 
-MIT application code adapted for Kami Spaces. Install with npm ci and build with npm run build. The installed Space supplies window.kamiSpace. A standalone page cannot access private storage.
+MIT application code for Kami Apps. Build with `npm ci` and `npm run build`; `@kami/apps` comes from Kami's shared packages.
 
 Geography uses Natural Earth public domain boundaries distributed by [World Atlas](https://github.com/topojson/world-atlas) at 1:110m. Runtime license texts for World Atlas, TopoJSON Client, D3 Geo, D3 Array, InternMap, Lucide, React, React DOM and Scheduler are in public/NOTICE.txt and ship with the build. Screenshots use a fictional history. Installations start empty.
 
-## Helping an installer reconstruct history
+## Records
 
-Only on request, use the installer's authorized sources and requested date range. If email access is unavailable, ask for trip details. Review duplicates, cancellations and transit. A reservation alone is Booked. Show the proposed stays and ask for approval before writing. Keep message content, identifiers and contact details out of the Space.
+- `locations`: `city`, `country`, and numbers `lat` and `lon` in decimal degrees. Reuse a matching place.
+- `stays`: `locationId` of such a place, `start` and `end` as YYYY-MM-DD, `status` and an optional `note`. Use an empty `end` for an unknown departure, and skip a stay without a known arrival. `status` is Visited, Inferred, Booked, Uncertain, Transit or Cancelled. `corrected` is true once the owner has edited the stay in the app.
 
-Use the installed Space's read_data and write_data tools when available. Read the latest document, preserve unrelated keys and merge approved entries under travelGlobe. This object has two arrays.
+An incomplete record is not shown. The app watches its records, so what Kami adds appears at once.
 
-- locations contains objects with unique string id, city, country, numeric lat and lon in decimal degrees. Reuse matching places.
-- stays contains objects with unique string id, locationId referencing a location, start and end as YYYY-MM-DD, status and optional note. Use an empty string for unknown departure. Skip unknown arrivals. Status is Visited, Inferred, Booked, Uncertain, Transit or Cancelled. Respect corrected entries and preserve manual notes.
+## Helping an owner reconstruct history
 
-Avoid duplicating existing stays. Review conflicts before retrying a write. Stay within the Space's 2 MiB JSON limit. Verify the saved result and reopen the Space to refresh. Without write access, provide the list for manual entry.
+Only on request, use the owner's authorized sources and the requested date range. If email access is unavailable, ask for trip details. Review duplicates, cancellations and transit. A reservation alone is Booked. Show the proposed stays and ask for approval before writing. Keep message content, identifiers and contact details out of the app.
+
+Read the existing records with `query` and write with `write`, each stay as a record of its own. Do not repeat stays, leave those with `corrected` alone, and keep notes. Check the saved result afterwards.

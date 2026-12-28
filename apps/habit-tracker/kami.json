@@ -1,0 +1,9 @@
+{
+  "icon": "heart",
+  "accent": "#5f7f55",
+  "titleBar": "standard",
+  "widget": {
+    "height": 260,
+    "example": {}
+  }
+}

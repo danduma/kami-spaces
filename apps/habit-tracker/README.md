@@ -15,10 +15,10 @@ Create/edit/delete habits, customize weekdays and optional times, check in, undo
 backfill, browse a calendar and track scheduled completion rates and streaks.
 No notifications, device permissions or Agent scheduling.
 
-每个界面右上角的 `EN` / `中文` 按钮切换整套界面语言，选择随数据保存。
+界面默认使用 Kami 的语言；右上角的 `EN` / `中文` 按钮可切换整套界面，选择随数据保存。
 用户自己输入的名称、备注和文字保持原样，不做自动翻译。
 
-Use the top-right language button to switch between Simplified Chinese and English.
+The app starts in Kami's language. The top-right button switches between Simplified Chinese and English.
 Navigation, forms, feedback, summaries, dates and number formatting switch together.
 Your own text is preserved as entered. The language preference survives reload.
 
@@ -37,16 +37,17 @@ CI uses the same locked install and build as local development.
 
 ## 保存 / Persistence
 
-In Kami, the app uses `window.kami.records`: one record in `habits` for each habit, with a field `checks:<date>` for each day done.
+The app uses `window.kami.records`: one record in `habits` for each habit, with a field `checks:<date>` for each day done.
 The language is in `settings/main`. Only fields that changed are written, and the app
 watches its records, so changes from other devices and from Kami appear by themselves.
 Writes are debounced and serialized. A failed save keeps the working state and shows
 Retry; a failed first read never writes anything. An incomplete record is not shown and
 stays as it is.
 
-Opened outside Kami, the app keeps everything under one key in localStorage. Browser
-storage is never used inside Kami. A new installation starts empty; screenshot fixtures
-and personal content are not bundled.
+In a chat the app is a widget with today's habits to check off.
+
+The app runs only inside Kami; opened elsewhere it says so. A new installation starts
+empty; screenshot fixtures and personal content are not bundled.
 
 The app does not use Agents, conversations, plugins or other apps. Records and uploads
 are all it needs from the Host.

@@ -7,6 +7,7 @@ import {
   Languages,
   ArrowRight,
 } from "lucide-react";
+import { app, language, useBack } from "./kami.jsx";
 export function useAppStore(store) {
   const data = useSyncExternalStore(store.subscribe, store.getSnapshot);
   useEffect(() => {
@@ -17,6 +18,7 @@ export function useAppStore(store) {
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
   }, [store]);
+  useEffect(() => app.ui.saving(data.phase === "saving"), [data.phase]);
   return data;
 }
 export function Language({ lang, onChange }) {
@@ -64,7 +66,7 @@ export function SaveState({ phase, lang, retry }) {
     </div>
   );
 }
-export function Loading({ phase, retry, lang = "zh-CN" }) {
+export function Loading({ phase, retry, lang = language() }) {
   const en = lang === "en";
   return (
     <main className="loading-screen">
@@ -96,6 +98,7 @@ export function Modal({
 }) {
   const ref = useRef(null),
     id = useId();
+  useBack(onClose);
   useEffect(() => {
     const el = ref.current;
     el.showModal();
@@ -137,22 +140,6 @@ export function Modal({
     </dialog>
   );
 }
-export function Confirm({ lang, title, description, onClose, onConfirm }) {
-  const en = lang === "en";
-  return (
-    <Modal title={title} onClose={onClose}>
-      <p className="muted confirm-copy">{description}</p>
-      <div className="form-actions">
-        <button className="secondary" onClick={onClose}>
-          {en ? "Cancel" : "取消"}
-        </button>
-        <button className="danger" onClick={onConfirm}>
-          {en ? "Delete" : "删除"}
-        </button>
-      </div>
-    </Modal>
-  );
-}
 export function Empty({ icon: Icon, title, detail, action, onAction }) {
   return (
     <div className="empty">
@@ -177,10 +164,4 @@ export function Field({ label, children, className = "" }) {
       {children}
     </label>
   );
-}
-export function useTitle(title, lang) {
-  useEffect(() => {
-    document.title = title;
-    document.documentElement.lang = lang;
-  }, [title, lang]);
 }

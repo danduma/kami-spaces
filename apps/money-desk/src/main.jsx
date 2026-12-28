@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Wallet,
@@ -35,10 +35,8 @@ import {
   SaveState,
   Loading,
   Modal,
-  Confirm,
   Empty,
   Field,
-  useTitle,
 } from "./ui.jsx";
 import {
   categories,
@@ -51,6 +49,16 @@ import {
   fromRows,
 } from "./domain.mjs";
 import { copy } from "./i18n.mjs";
+import {
+  app,
+  Choice,
+  language,
+  useBack,
+  useTile,
+  useTitle,
+} from "./kami.jsx";
+import "./kami.css";
+import "./theme.css";
 import "./base.css";
 import "./style.css";
 const icons = {
@@ -66,38 +74,49 @@ const icons = {
   Gift: GiftIcon,
 };
 const store = createStore({
-  id: "money-desk",
-  defaults: () => ({ schema: 1, lang: "zh-CN", records: [] }),
+  defaults: () => ({ schema: 1, lang: language(), records: [] }),
   validate,
   collections,
   toRows,
   fromRows,
 });
+const formatMoney = (cents, lang) =>
+  new Intl.NumberFormat(lang, {
+    style: "currency",
+    currency: "CNY",
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 2,
+  }).format(cents / 100);
 function App() {
   const s = useAppStore(store),
-    lang = s.value?.lang ?? "zh-CN",
+    lang = s.value?.lang ?? language(),
     t = copy[lang],
     en = lang === "en";
   useTitle(t.title, lang);
   const [tab, setTab] = useState("overview"),
     [month, setMonth] = useState(dateKey().slice(0, 7)),
     [form, setForm] = useState(null),
-    [deleting, setDeleting] = useState(null),
     [kind, setKind] = useState("all"),
     [cat, setCat] = useState("all"),
     [search, setSearch] = useState(""),
     [chartKind, setChartKind] = useState("expense");
+  useBack(tab === "overview" ? null : () => setTab("overview"));
+  const { income: earned, expense: spent } = monthly(
+    s.value?.records ?? [],
+    dateKey().slice(0, 7),
+  );
+  useTile(
+    !s.value
+      ? null
+      : earned || spent
+        ? `${formatMoney(earned - spent, lang)} · ${t.monthOverview}`
+        : "",
+  );
   if (!s.value) return <Loading phase={s.phase} retry={() => store.retry()} />;
   const records = s.value.records,
     { rows, income, expense } = monthly(records, month),
     groups = breakdown(rows, chartKind),
-    money = (n) =>
-      new Intl.NumberFormat(lang, {
-        style: "currency",
-        currency: "CNY",
-        currencyDisplay: "narrowSymbol",
-        minimumFractionDigits: 2,
-      }).format(n / 100),
+    money = (n) => formatMoney(n, lang),
     label = (c) => (en ? c.en : c.zh);
   const sorted = [...rows].sort(
       (a, b) => b.date.localeCompare(a.date) || b.created - a.created,
@@ -127,6 +146,20 @@ function App() {
     }));
     setMonth(record.date.slice(0, 7));
     setForm(null);
+  };
+  const remove = async (id) => {
+    const sure = await app.ui.confirm({
+      title: t.deleteTitle,
+      text: t.deleteText,
+      confirm: t.delete,
+      cancel: t.cancel,
+      danger: true,
+    });
+    if (!sure) return;
+    store.update((v) => ({
+      ...v,
+      records: v.records.filter((r) => r.id !== id),
+    }));
   };
   const openNew = () =>
     setForm({
@@ -423,18 +456,15 @@ function App() {
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
-                <select
-                  aria-label={t.category}
+                <Choice
+                  label={t.category}
                   value={cat}
-                  onChange={(e) => setCat(e.target.value)}
-                >
-                  <option value="all">{t.allCategories}</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {label(c)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCat}
+                  options={[
+                    { value: "all", label: t.allCategories },
+                    ...categories.map((c) => ({ value: c.id, label: label(c) })),
+                  ]}
+                />
               </div>
               <div className="ledger-subhead">
                 <div className="segmented">
@@ -580,23 +610,8 @@ function App() {
           onClose={() => setForm(null)}
           onSave={save}
           onDelete={() => {
-            setDeleting(form.id);
+            void remove(form.id);
             setForm(null);
-          }}
-        />
-      )}
-      {deleting && (
-        <Confirm
-          lang={lang}
-          title={t.deleteTitle}
-          description={t.deleteText}
-          onClose={() => setDeleting(null)}
-          onConfirm={() => {
-            store.update((v) => ({
-              ...v,
-              records: v.records.filter((r) => r.id !== deleting),
-            }));
-            setDeleting(null);
           }}
         />
       )}
@@ -665,18 +680,14 @@ function EntryForm({ initial, t, en, onClose, onSave, onDelete }) {
         <p className="form-note">{t.amountHint}</p>
         <div className="form-grid entry-fields">
           <Field label={t.category}>
-            <select
+            <Choice
+              label={t.category}
               value={f.category}
-              onChange={(e) => patch("category", e.target.value)}
-            >
-              {categories
+              onChange={(id) => patch("category", id)}
+              options={categories
                 .filter((c) => c.kind === f.kind)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {en ? c.en : c.zh}
-                  </option>
-                ))}
-            </select>
+                .map((c) => ({ value: c.id, label: en ? c.en : c.zh }))}
+            />
           </Field>
           <Field label={t.date}>
             <input
@@ -788,4 +799,138 @@ function DailyChart({ rows, month, t, lang, money }) {
     </div>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+/** In a chat: this month, and an entry to add. Kami can fill it in through the input. */
+function Widget() {
+  const s = useAppStore(store),
+    lang = s.value?.lang ?? language(),
+    t = copy[lang],
+    en = lang === "en",
+    blank = { kind: "expense", category: "food", amount: "", note: "" };
+  const [f, setF] = useState(blank),
+    [error, setError] = useState(""),
+    [added, setAdded] = useState(false);
+  useTitle(t.title, lang);
+  useEffect(
+    () =>
+      app.watchInput((input) => {
+        const kind = input?.kind === "income" ? "income" : "expense",
+          fits = categories.filter((c) => c.kind === kind);
+        setF({
+          kind,
+          category: (fits.find((c) => c.id === input?.category) ?? fits[0]).id,
+          amount: input?.amount == null ? "" : String(input.amount),
+          note: typeof input?.note === "string" ? input.note.slice(0, 160) : "",
+          date: /^\d{4}-\d{2}-\d{2}$/.test(input?.date) ? input.date : undefined,
+        });
+        setAdded(false);
+      }),
+    [],
+  );
+  if (!s.value) return <Loading phase={s.phase} retry={() => store.retry()} />;
+  const date = f.date ?? dateKey(),
+    { income, expense } = monthly(s.value.records, date.slice(0, 7)),
+    patch = (fields) => {
+      setAdded(false);
+      setF((v) => ({ ...v, ...fields }));
+    };
+  return (
+    <form
+      className="money-widget"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const cents = amountToCents(f.amount.trim());
+        if (!cents) return setError(t.invalidAmount);
+        setError("");
+        store.update((v) => ({
+          ...v,
+          records: [
+            ...v.records,
+            {
+              id: newId(),
+              created: Date.now(),
+              kind: f.kind,
+              category: f.category,
+              cents,
+              date,
+              note: f.note.trim(),
+            },
+          ],
+        }));
+        setF({ ...blank, kind: f.kind, category: f.category });
+        setAdded(true);
+      }}
+    >
+      <div className="money-widget-sums">
+        {[
+          [t.balance, income - expense],
+          [t.income, income],
+          [t.expense, expense],
+        ].map(([name, cents]) => (
+          <div key={name}>
+            <span>{name}</span>
+            <strong className="currency">{formatMoney(cents, lang)}</strong>
+          </div>
+        ))}
+      </div>
+      <div className="segmented entry-kind">
+        {["expense", "income"].map((k) => (
+          <button
+            type="button"
+            key={k}
+            aria-pressed={f.kind === k}
+            onClick={() =>
+              patch({
+                kind: k,
+                category: categories.find((c) => c.kind === k).id,
+              })
+            }
+          >
+            {t[k]}
+          </button>
+        ))}
+      </div>
+      <div className="money-widget-fields">
+        <input
+          inputMode="decimal"
+          aria-label={t.amount}
+          placeholder="¥ 0.00"
+          value={f.amount}
+          onChange={(e) => patch({ amount: e.target.value })}
+        />
+        <Choice
+          label={t.category}
+          value={f.category}
+          onChange={(category) => patch({ category })}
+          options={categories
+            .filter((c) => c.kind === f.kind)
+            .map((c) => ({ value: c.id, label: en ? c.en : c.zh }))}
+        />
+        <input
+          className="wide"
+          maxLength={160}
+          aria-label={t.note}
+          placeholder={t.notePlaceholder}
+          value={f.note}
+          onChange={(e) => patch({ note: e.target.value })}
+        />
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="money-widget-end">
+        {(added || s.phase === "save-error") && (
+          <SaveState phase={s.phase} lang={lang} retry={() => store.retry()} />
+        )}
+        <button className="primary" type="submit">
+          <Plus size={18} />
+          {t.add}
+        </button>
+      </div>
+    </form>
+  );
+}
+createRoot(document.getElementById("root")).render(
+  app ? app.place === "chat" ? <Widget /> : <App /> : <p>Open this app in Kami · 请在 Kami 中打开</p>,
+);

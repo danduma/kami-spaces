@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { read, save as persist, statuses as status } from "./store";
-import { Sheet, Button, Field, Select } from "./controls";
+import {
+  Button,
+  Empty,
+  Field,
+  Loading,
+  Problem,
+  Sheet,
+} from "@kami/apps/ui";
+import { app, Choice, useBack, useTile, useTitle } from "./kami.jsx";
+import { statuses as status, stayChanges, watchHistory } from "./store";
 import {
   Plus,
   Search,
@@ -16,34 +24,46 @@ import {
   Navigation,
 } from "lucide-react";
 import Globe from "./Globe";
+import { amount, lang, t } from "./text";
 import { today, totals, visited } from "./time";
+import "./kami.css";
 import "./style.css";
-const sdk = window.kamiSpace;
-const newId = () => sdk.newId();
+const Select = ({ label, options, ...props }) => (
+  <div className="k-field">
+    <span>{label}</span>
+    <Choice
+      label={label}
+      options={options.map((o) =>
+        typeof o === "string" ? { value: o, label: t(o) } : o,
+      )}
+      {...props}
+    />
+  </div>
+);
 const fmt = (d) =>
   d
-    ? new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", {
+    ? new Date(d + "T00:00:00Z").toLocaleDateString(lang === "en" ? "en-GB" : lang, {
         day: "numeric",
         month: "short",
         year: "numeric",
         timeZone: "UTC",
       })
-    : "Unknown";
-const label = (s, day = today()) =>
+    : t("Unknown");
+const state = (s, day = today()) =>
   !["Cancelled", "Uncertain"].includes(s.status) && s.start > day
     ? "Upcoming"
     : s.status;
-const amount = (n, u) => n + " " + u + (n === 1 ? "" : "s");
+const label = (s, day) => t(state(s, day));
 const duration = (rows) => {
-  const t = totals(rows);
-  return t.known
-    ? amount(t.nights, "night") + " · " + amount(t.days, "day")
+  const sum = totals(rows);
+  return sum.known
+    ? amount(sum.nights, "night") + " · " + amount(sum.days, "day")
     : rows.some((s) => visited(s))
-      ? "Duration unknown"
-      : "No counted time";
+      ? t("Duration unknown")
+      : t("No counted time");
 };
 const newest = (a, b) => b.start.localeCompare(a.start);
-function Editor({ stay, locations, done, data, busy, wait }) {
+function Editor({ stay, locations, done, busy, wait }) {
   const [v, set] = useState({
       start: "",
       end: "",
@@ -64,7 +84,7 @@ function Editor({ stay, locations, done, data, busy, wait }) {
   async function save(e) {
     e.preventDefault();
     if (!v.start || (v.end && v.end < v.start))
-      return fail("Check your arrival and departure dates.");
+      return fail(t("Check your arrival and departure dates."));
     let id = v.locationId,
       location;
     if (!id) {
@@ -81,34 +101,33 @@ function Editor({ stay, locations, done, data, busy, wait }) {
         Math.abs(lat) > 90 ||
         Math.abs(lon) > 180
       )
-        return fail("Enter a city, country and valid coordinates.");
+        return fail(t("Enter a city, country and valid coordinates."));
       id = locations.find(
         (l) =>
           l.city.toLowerCase() === city.toLowerCase() &&
           l.country.toLowerCase() === country.toLowerCase(),
       )?.id;
       if (!id) {
-        id = newId();
+        id = app.newId();
         location = { id, city, country, lat, lon };
       }
     }
     const { start, end, status, note = "" } = v;
+    const changes = stayChanges(
+      { locationId: id, start, end: end || "", status, note },
+      stay?.id ? stay : null,
+      location,
+      app.newId,
+    );
     wait(true);
+    app.ui.saving(true);
     try {
-      done(
-        await persist(sdk, data, location, {
-          id: stay?.id || newId(),
-          locationId: id,
-          start,
-          end: end || "",
-          status,
-          note,
-          corrected: true,
-        }),
-      );
-    } catch (e) {
-      fail(e.message || "Could not save. Try again.");
+      if (changes.length) await app.records.write(changes);
+      done();
+    } catch {
+      fail(t("Could not save. Your entry is still here, so try again."));
     } finally {
+      app.ui.saving(false);
       wait(false);
     }
   }
@@ -116,9 +135,9 @@ function Editor({ stay, locations, done, data, busy, wait }) {
     <form onSubmit={save}>
       <fieldset disabled={busy}>
         <Select
-          label="Place"
+          label={t("Place")}
           options={[
-            { value: "", label: "New place" },
+            { value: "", label: t("New place") },
             ...locations.map((p) => ({
               value: p.id,
               label: p.city + ", " + p.country,
@@ -128,11 +147,11 @@ function Editor({ stay, locations, done, data, busy, wait }) {
         />
         {!v.locationId && (
           <>
-            <Field label="City" required {...field("city")} />
-            <Field label="Country" required {...field("country")} />
+            <Field label={t("City")} required {...field("city")} />
+            <Field label={t("Country")} required {...field("country")} />
             <div className="pair">
               <Field
-                label="Latitude"
+                label={t("Latitude")}
                 required
                 type="number"
                 min="-90"
@@ -141,7 +160,7 @@ function Editor({ stay, locations, done, data, busy, wait }) {
                 {...field("lat")}
               />
               <Field
-                label="Longitude"
+                label={t("Longitude")}
                 required
                 type="number"
                 min="-180"
@@ -154,21 +173,21 @@ function Editor({ stay, locations, done, data, busy, wait }) {
         )}
         <Field
           type="date"
-          label="Start or known visit date"
+          label={t("Start or known visit date")}
           required
           {...field("start")}
         />
         <Field
           type="date"
-          label="Departure"
-          note="Leave blank if unknown"
+          label={t("Departure")}
+          note={t("Leave blank if unknown")}
           {...field("end")}
         />
-        <Select label="Status" options={status} {...field("status")} />
-        <Field multiline label="Notes" {...field("note")} />
-        {error && <p role="alert">{error}</p>}
+        <Select label={t("Status")} options={status} {...field("status")} />
+        <Field multiline label={t("Notes")} {...field("note")} />
+        {error && <Problem>{error}</Problem>}
         <Button kind="main" disabled={busy} type="submit">
-          {busy ? "Saving…" : "Save stay"}
+          {busy ? t("Saving…") : t("Save stay")}
         </Button>
       </fieldset>
     </form>
@@ -191,47 +210,58 @@ function App() {
     [q, search] = useState(""),
     [filter, choose] = useState("All"),
     [year, setYear] = useState("All years");
-  const [busy, wait] = useState(false),
-    [notice, notify] = useState("");
-  useEffect(() => {
-    let active = true;
-    read(sdk)
-      .then(({ data }) => {
-        if (active) set(data);
-      })
-      .catch((e) => {
-        if (active) fail(e.message || "Could not read your history.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-  useEffect(() => {
-    if (notice) {
-      const timeout = setTimeout(() => notify(""), 3000);
-      return () => clearTimeout(timeout);
-    }
-  }, [notice]);
-  if (error)
-    return (
-      <div className="state" role="alert">
-        <p>{error}</p>
-        <Button
-          onPress={() => {
-            fail("");
-            retry(attempt + 1);
-          }}
-        >
-          Retry
-        </Button>
-      </div>
+  const [busy, wait] = useState(false);
+  useTitle(t("My Travel Globe"), lang);
+  useEffect(
+    () =>
+      watchHistory(
+        app.records,
+        (history) => {
+          fail("");
+          set(history);
+        },
+        () => fail(t("Could not read your travel history.")),
+      ),
+    [attempt],
+  );
+  useBack(
+    panel && !busy
+      ? () => show("")
+      : tab === "Places"
+        ? null
+        : () => switchTab("Places"),
+  );
+  const seen = new Set(
+      data?.stays.filter((s) => visited(s, day)).map((s) => s.locationId),
+    ),
+    lands = new Set(
+      data?.locations.filter((p) => seen.has(p.id)).map((p) => p.country),
     );
-  if (!data)
+  useTile(
+    !data
+      ? null
+      : seen.size
+        ? `${amount(lands.size, "country")} · ${amount(seen.size, "place")}`
+        : "",
+  );
+  if (error && !data)
     return (
-      <p className="state" role="status">
-        Loading your travel history…
-      </p>
+      <Problem
+        action={
+          <Button
+            onPress={() => {
+              fail("");
+              retry(attempt + 1);
+            }}
+          >
+            {t("Retry")}
+          </Button>
+        }
+      >
+        {error}
+      </Problem>
     );
+  if (!data) return <Loading>{t("Loading your travel history…")}</Loading>;
   const { locations, stays } = data;
   const all = stays
     .map((s) => ({ ...s, p: locations.find((p) => p.id === s.locationId) }))
@@ -240,7 +270,7 @@ function App() {
   const rows = all.filter(
     (s) =>
       (filter === "All" ||
-        (filter === "Counted" ? visited(s) : label(s, day) === filter)) &&
+        (filter === "Counted" ? visited(s) : state(s, day) === filter)) &&
       (year === "All years" || s.start.startsWith(year)) &&
       (s.p.city + " " + s.p.country)
         .toLowerCase()
@@ -281,10 +311,10 @@ function App() {
       <section className="hero">
         <header>
           <div className="brand">
-            <Navigation size={20} fill="currentColor" /> Travel globe
+            <Navigation size={20} fill="currentColor" /> {t("Travel globe")}
           </div>
           <button className="add" onClick={() => add()}>
-            <Plus size={18} /> Add stay
+            <Plus size={18} /> {t("Add stay")}
           </button>
         </header>
         <Globe places={groups} focus={focus} open={open} />
@@ -306,24 +336,24 @@ function App() {
               <b>{n}</b>
               <span>
                 <Icon size={15} />
-                {l}
+                {t(l)}
               </span>
             </div>
           ))}
         </div>
         <button className="coverage" onClick={() => show("info")}>
-          <Info size={15} /> How to add history with Kami
+          <Info size={15} /> {t("How to add history with Kami")}
         </button>
       </section>
       <section className="journal">
         <nav>
-          {["Places", "Timeline", "Countries"].map((t) => (
+          {["Places", "Timeline", "Countries"].map((name) => (
             <button
-              key={t}
-              aria-pressed={tab === t}
-              onClick={() => switchTab(t)}
+              key={name}
+              aria-pressed={tab === name}
+              onClick={() => switchTab(name)}
             >
-              {t}
+              {t(name)}
             </button>
           ))}
         </nav>
@@ -332,14 +362,14 @@ function App() {
             <Search size={19} />
             <input
               type="search"
-              placeholder="Search city or country"
-              aria-label="Search city or country"
+              placeholder={t("Search city or country")}
+              aria-label={t("Search city or country")}
               value={q}
               onChange={(e) => search(e.target.value)}
             />
           </label>
           <button
-            aria-label="Filters"
+            aria-label={t("Filters")}
             aria-pressed={filtered}
             onClick={() => show("filter")}
           >
@@ -348,22 +378,25 @@ function App() {
         </div>
         {filtered && (
           <button className="tag" onClick={clear}>
-            {filter} · {year} ×
+            {t(filter)} · {t(year)} ×
           </button>
         )}
         <div className="scroll">
           {!rows.length && (
-            <div className="state">
-              <strong>{all.length ? "No matches" : "No stays yet"}</strong>
-              <p>
-                {all.length
+            <Empty
+              title={t(all.length ? "No matches" : "No stays yet")}
+              action={
+                <Button onPress={() => (all.length ? clear() : add())}>
+                  {t(all.length ? "Clear filters" : "Add stay")}
+                </Button>
+              }
+            >
+              {t(
+                all.length
                   ? "Try a different city, country or filter."
-                  : "Add your first stay or ask Kami to help reconstruct your trips."}
-              </p>
-              <Button onPress={() => (all.length ? clear() : add())}>
-                {all.length ? "Clear filters" : "Add stay"}
-              </Button>
-            </div>
+                  : "Add your first stay or ask Kami to help reconstruct your trips.",
+              )}
+            </Empty>
           )}
           {tab === "Countries"
             ? [...new Set(groups.map((p) => p.country))].sort().map((c) => {
@@ -393,7 +426,7 @@ function App() {
                 const p = r.p || r,
                   list = r.list || [r],
                   s = list[0],
-                  t = totals(list);
+                  sum = totals(list);
                 return (
                   <React.Fragment key={r.id}>
                     {r.p &&
@@ -423,10 +456,10 @@ function App() {
                       </div>
                       <div className="right">
                         <strong>
-                          {t.known
-                            ? amount(t.nights, "night")
+                          {sum.known
+                            ? amount(sum.nights, "night")
                             : visited(s)
-                              ? "Unknown"
+                              ? t("Unknown")
                               : label(s)}
                         </strong>
                         <small>
@@ -446,54 +479,45 @@ function App() {
               })}
         </div>
       </section>
-      {notice && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
       <Sheet
-        busy={busy}
         open={!!panel}
         title={
           panel === "place"
             ? place?.city
             : panel === "edit"
-              ? draft?.id
-                ? "Edit stay"
-                : "Add stay"
+              ? t(draft?.id ? "Edit stay" : "Add stay")
               : panel === "info"
-                ? "Add history with Kami"
-                : "Filters"
+                ? t("Add history with Kami")
+                : t("Filters")
         }
-        onClose={() => show("")}
+        closeLabel={t("Close")}
+        onClose={() => busy || show("")}
       >
         {panel === "edit" && (
           <Editor
-            data={data}
             busy={busy}
             wait={wait}
             stay={draft}
             locations={[...locations].sort((a, b) =>
               a.city.localeCompare(b.city),
             )}
-            done={(next) => {
-              set(next);
+            done={() => {
               clear();
               show("");
-              notify("Stay saved");
+              app.ui.message(t("Stay saved"));
             }}
           />
         )}
         {panel === "filter" && (
           <div className="stack">
             <Select
-              label="Status"
+              label={t("Status")}
               options={["All", "Counted", ...status, "Upcoming"]}
               value={filter}
               onChange={choose}
             />
             <Select
-              label="Start year"
+              label={t("Start year")}
               options={[
                 "All years",
                 ...new Set(all.map((s) => s.start.slice(0, 4))),
@@ -502,9 +526,9 @@ function App() {
               onChange={setYear}
             />
             <Button kind="main" onPress={() => show("")}>
-              Show results
+              {t("Show results")}
             </Button>
-            <Button onPress={clear}>Clear filters</Button>
+            <Button onPress={clear}>{t("Clear filters")}</Button>
           </div>
         )}
         {panel === "place" && place && (
@@ -512,20 +536,20 @@ function App() {
             <b>
               {place.country} · {duration(history)}
             </b>
-            <small>All years · Only visited and inferred time counts</small>
+            <small>{t("All years · Only visited and inferred time counts")}</small>
             {history.map((s) => (
               <article key={s.id}>
                 <div className="line">
                   <b>{label(s)}</b>
-                  <button aria-label="Edit stay" onClick={() => add(s)}>
-                    <Pencil size={17} /> Edit
+                  <button aria-label={t("Edit stay")} onClick={() => add(s)}>
+                    <Pencil size={17} /> {t("Edit")}
                   </button>
                 </div>
                 {fmt(s.start)} – {fmt(s.end)}
                 <small>
                   {visited(s)
-                    ? duration([s]) + (s.end > day ? " so far" : "")
-                    : "Excluded from time spent"}
+                    ? duration([s]) + (s.end > day ? t(" so far") : "")
+                    : t("Excluded from time spent")}
                 </small>
                 {s.note && <p>{s.note}</p>}
               </article>
@@ -540,45 +564,26 @@ function App() {
                 })
               }
             >
-              Add another stay
+              {t("Add another stay")}
             </Button>
           </div>
         )}
         {panel === "info" && (
           <div>
-            <b>Ask in your Kami chat</b>
-            <p>
-              This Space starts empty and cannot read email. If your Kami has
-              access to your mailbox, choose a date range and try this request.
-            </p>
-            <blockquote>
-              Review my travel emails for the past year. Propose stays for My
-              Travel Globe. Check cancellations and duplicates, flag uncertain
-              visits and leave unknown departures blank. Show me the list first.
-              After I confirm, add only the approved stays to this Space,
-              preserving my edits and leaving out message details.
-            </blockquote>
-            <p>
-              Reopen the Space after an import. If private data editing is
-              unavailable, use Add stay to enter the results manually.
-            </p>
-            <b>How totals work</b>
-            <p>
-              Only Visited and Inferred stays count. Coral pins include a
-              counted stay. Gold pins show other places. Nights run until
-              checkout. Days include both dates. Overlaps count once per total.
-              Unknown departures add no time. Totals stop at today in your local
-              time zone.
-            </p>
-            <p>
-              Year filters use arrival dates. Place details show all years.
-              Select a stay to edit it.
-            </p>
-            <small>Natural Earth geography via World Atlas.</small>
+            <b>{t("Ask in your Kami chat")}</b>
+            <p>{t("This app starts empty and cannot read email. If your Kami has access to your mailbox, choose a date range and try this request.")}</p>
+            <blockquote>{t("Review my travel emails for the past year. Propose stays for My Travel Globe. Check cancellations and duplicates, flag uncertain visits and leave unknown departures blank. Show me the list first. After I confirm, add only the approved stays to this app, preserving my edits and leaving out message details.")}</blockquote>
+            <p>{t("New stays appear here as soon as Kami adds them.")}</p>
+            <b>{t("How totals work")}</b>
+            <p>{t("Only Visited and Inferred stays count. Coral pins include a counted stay. Gold pins show other places. Nights run until checkout. Days include both dates. Overlaps count once per total. Unknown departures add no time. Totals stop at today in your local time zone.")}</p>
+            <p>{t("Year filters use arrival dates. Place details show all years. Select a stay to edit it.")}</p>
+            <small>{t("Natural Earth geography via World Atlas.")}</small>
           </div>
         )}
       </Sheet>
     </main>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  app ? <App /> : <p>Open this app in Kami · 请在 Kami 中打开</p>,
+);

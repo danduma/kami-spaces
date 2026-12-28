@@ -1,0 +1,67 @@
+/* The list of Choice. The colours are those of the app around it. */
+.choice {
+  position: relative;
+  min-width: 0;
+  text-align: left;
+}
+.choice-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 13px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--choice-field);
+  border: 1px solid var(--choice-line);
+  border-radius: 12px;
+}
+.choice-button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choice-button > svg {
+  flex: none;
+  opacity: 0.65;
+}
+.choice-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-width: min(320px, 80vw);
+  max-height: 264px;
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  list-style: none;
+  color: var(--choice-ink);
+  background: var(--choice-list);
+  border: 1px solid var(--choice-line);
+  border-radius: 13px;
+  box-shadow: 0 12px 34px #0003;
+}
+.choice-list > li {
+  padding: 10px 11px;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.choice-list > li[data-active] {
+  background: var(--choice-active);
+}
+.choice-list > li[aria-selected="true"] {
+  font-weight: 650;
+}
+/* A widget is as tall as its content, so here the list takes a place of its own. */
+html[data-kami-place="chat"] .choice-list {
+  position: static;
+  max-width: none;
+  max-height: 210px;
+  margin-top: 6px;
+}

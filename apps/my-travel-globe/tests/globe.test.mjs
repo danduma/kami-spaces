@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { totals } from "../time.js";
-import { read, save, unpack } from "../store.js";
+import { totals } from "../src/time.js";
+import { history, stayChanges, watchHistory } from "../src/store.js";
 
 const day = (n) => "2000-01-" + String(n).padStart(2, "0");
 const range = (start, end, status = "Visited") => ({
@@ -33,34 +33,70 @@ test("unknown exits, future travel and non-visits do not add time", () => {
     known: true,
   });
 });
-test("read failures and invalid documents do not initialize new history", async () => {
-  await assert.rejects(read());
-  assert.throws(() => unpack({ travelGlobe: null }));
+const place = { city: "Example", country: "Test", lat: 0, lon: 0 },
+  row = (id, value) => ({ id, value });
+test("incomplete records and stays without a place are left out", () => {
+  const found = history(
+    [row("a", place), row("b", { city: "?" })],
+    [
+      row("1", { ...range(1, 3), locationId: "a" }),
+      row("2", { ...range(3, 1), locationId: "a" }),
+      row("3", { ...range(1, 3), locationId: "b" }),
+      row("4", { ...range(1), locationId: "a", status: "Maybe" }),
+    ],
+  );
+  assert.deepEqual(found.locations.map((p) => p.id), ["a"]);
+  assert.deepEqual(found.stays.map((s) => s.id), ["1"]);
 });
-test("add, update and reject stale writes while keeping unrelated data", async () => {
-  let value = { other: true };
-  const sdk = {
-    data: {
-      read: async () => ({ value }),
-      write: async (v) => {
-        value = v;
-        return {value};
-      },
+test("a new stay is written whole with its place, an old one only where it changed", () => {
+  const stay = { ...range(1, 3), locationId: "a", note: "" };
+  assert.deepEqual(stayChanges(stay, null, { id: "a", ...place }, () => "new"), [
+    { operation: "put", collection: "locations", id: "a", value: place },
+    { operation: "put", collection: "stays", id: "new", value: { ...stay, corrected: true } },
+  ]);
+  const before = { ...range(1, 3), id: "1", locationId: "a" };
+  assert.deepEqual(stayChanges({ ...stay, end: "" }, before), [
+    { operation: "patch", collection: "stays", id: "1", value: { end: "", corrected: true } },
+  ]);
+  assert.deepEqual(stayChanges(stay, { ...before, corrected: true }), []);
+});
+test("every page is read, changes are told, and a failed read is no empty history", async () => {
+  const all = {
+      locations: [row("a", place)],
+      stays: Array.from({ length: 1500 }, (_, n) =>
+        row("s" + n, { ...range(1, 3), locationId: "a" }),
+      ),
+    },
+    tells = [];
+  let broken = false;
+  const records = {
+    collection: (name) => {
+      const list = async ({ limit, offset = 0 }) => {
+        if (broken) throw Error("offline");
+        return all[name].slice(offset, offset + limit);
+      };
+      return {
+        list,
+        watch(options, listener, fail) {
+          const tell = () => list(options).then(listener, fail);
+          tells.push(tell);
+          tell();
+          return () => {};
+        },
+      };
     },
   };
-  const blank = unpack(value);
-  const location = {
-    id: "a",
-    city: "Example",
-    country: "Test",
-    lat: 0,
-    lon: 0,
-  };
-  const stay = { ...range(1, 3), id: "b", locationId: "a" };
-  const added = await save(sdk, blank, location, stay);
-  await assert.rejects(save(sdk, blank, location, stay));
-  await save(sdk, added, null, { ...stay, end: "" });
-  assert.equal(value.other, true);
-  assert.equal(value.travelGlobe.stays.length, 1);
-  assert.equal(value.travelGlobe.stays[0].end, "");
+  let last,
+    failed = 0;
+  watchHistory(records, (h) => (last = h), () => failed++);
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(last.stays.length, 1500);
+  all.stays.push(row("new", { ...range(4, 5), locationId: "a" }));
+  await Promise.all(tells.map((tell) => tell()));
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(last.stays.length, 1501);
+  broken = true;
+  await Promise.all(tells.map((tell) => tell()));
+  assert.ok(failed > 0);
+  assert.equal(last.stays.length, 1501);
 });

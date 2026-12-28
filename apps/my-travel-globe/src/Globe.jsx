@@ -1,3 +1,4 @@
+import { t } from "./text";
 import React, { useRef, useEffect, useState } from "react";
 import { geoOrthographic, geoPath, geoGraticule10, geoDistance } from "d3-geo";
 import { feature } from "topojson-client";
@@ -130,7 +131,7 @@ export default function Globe({ places, focus, open }) {
     <div className="space">
       <canvas
         ref={canvas}
-        aria-label="Rotating globe. Drag to explore or use the places list below."
+        aria-label={t("Rotating globe. Drag to explore or use the places list below.")}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, y: e.clientY, lon, lat };
@@ -172,9 +173,9 @@ export default function Globe({ places, focus, open }) {
       />
       <div className="tools">
         {[
-          [Plus, "Zoom in", () => zoom(1.45)],
-          [Minus, "Zoom out", () => zoom(0.69)],
-          [LocateFixed, "Recenter", reset],
+          [Plus, t("Zoom in"), () => zoom(1.45)],
+          [Minus, t("Zoom out"), () => zoom(0.69)],
+          [LocateFixed, t("Recenter"), reset],
         ].map(([Icon, l, f]) => (
           <button key={l} aria-label={l} onClick={f}>
             <Icon size={19} />
@@ -183,9 +184,9 @@ export default function Globe({ places, focus, open }) {
       </div>
       <div className="legend">
         <i />
-        Visited or inferred
+        {t("Visited or inferred")}
         <i />
-        Other
+        {t("Other")}
       </div>
     </div>
   );

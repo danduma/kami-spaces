@@ -533,7 +533,7 @@
 .travel-dock {
   position: fixed;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: max(20px, var(--kami-safe-bottom, 0px));
   transform: translateX(-50%);
   z-index: 4;
   display: flex;
@@ -631,7 +631,7 @@
   width: 128px;
   height: 66px;
   padding: 4px;
-  bottom: max(26px, env(safe-area-inset-bottom));
+  bottom: max(26px, var(--kami-safe-bottom, 0px));
   justify-content: space-between;
   gap: 0;
 }

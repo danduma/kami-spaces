@@ -5,7 +5,7 @@
   margin-bottom: 24px;
 }
 .journal-filters .search-field input,
-.journal-trip-filter select {
+.journal-trip-filter .choice-button {
   min-height: 50px;
   border: 1px solid #ffffff2b;
   border-radius: 26px;
@@ -33,14 +33,10 @@
 .journal-trip-filter {
   min-width: 0;
 }
-.journal-trip-filter select {
+.journal-trip-filter .choice-button {
   width: 100%;
   padding: 12px 35px 12px 18px;
   text-overflow: ellipsis;
-}
-.journal-trip-filter option {
-  color: #f3f0e8;
-  background: #252c26;
 }
 .memory-collection {
   display: grid;

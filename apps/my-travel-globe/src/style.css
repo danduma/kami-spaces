@@ -9,6 +9,11 @@
   --soft: #f1f5fa;
   --blue: #135dc3;
   --kami-accent: #2369cd;
+  --choice-ink: var(--ink);
+  --choice-field: var(--soft);
+  --choice-list: var(--paper);
+  --choice-line: var(--line);
+  --choice-active: var(--soft);
 }
 html[data-kami-theme="dark"] {
   --paper: #101a2b;
@@ -19,12 +24,19 @@ html[data-kami-theme="dark"] {
   --blue: #83bdff;
 }
 body {
+  --kami-canvas: var(--paper);
+  --kami-raised: var(--soft);
+  --kami-ink: var(--ink);
+  --kami-muted: var(--muted);
+  --kami-line: var(--line);
+  --kami-button: var(--blue);
+  --kami-button-text: var(--paper);
   background: var(--paper);
   color: var(--ink);
   font-family: system-ui, sans-serif;
 }
-button,
-input {
+/* Without weight, and not for the controls of Kami, which have a look of their own. */
+:where(button:not(.k-button), input:not(.k-field > input)) {
   color: inherit;
   background: none;
   border: 0;
@@ -397,44 +409,13 @@ body {
   margin: 0;
   line-height: 1.45;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-kami-theme="light"]) {
-    color-scheme: dark;
-    --paper: #101a2b;
-    --ink: #f3f7ff;
-    --muted: #a7b8ce;
-    --line: #293750;
-    --soft: #1c2a40;
-    --blue: #83bdff;
-  }
-}
-dialog {
-  background: var(--paper);
+/* Kami's own controls, in the colours of this app. */
+.k-sheet {
   color: var(--ink);
-  border: none;
-  border-radius: 20px;
-  padding: 20px;
-  width: min(95vw, 480px);
-  max-height: 92dvh;
-  overflow-wrap: anywhere;
+  background: var(--paper);
 }
-dialog::backdrop {
-  background: #06183399;
-}
-dialog header {
-  padding: 0;
-  margin-bottom: 16px;
-}
-h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-dialog header button {
-  background: var(--soft);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  font-size: 1.5rem;
+.k-sheet header {
+  padding-inline: 0;
 }
 fieldset {
   border: 0;
@@ -445,52 +426,8 @@ fieldset {
 }
 fieldset,
 form,
-dialog label,
 .row > div {
   min-width: 0;
-}
-dialog label {
-  display: grid;
-  gap: 5px;
-  font-weight: 550;
-  font-size: 0.9rem;
-}
-dialog :is(input, textarea, select) {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 10px;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  color: inherit;
-  border-radius: 10px;
-  font: 400 1rem system-ui;
-}
-.action,
-.toast {
-  padding: 12px 18px;
-  background: var(--soft);
-  color: var(--blue);
-  border-radius: 12px;
-  font-weight: 600;
-}
-.main,
-.toast {
-  background: #135dc3;
-  color: white;
-}
-.toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.state {
-  text-align: center;
-  padding: 32px 12px;
-}
-.state p {
-  color: var(--muted);
 }
 .row {
   overflow-wrap: anywhere;

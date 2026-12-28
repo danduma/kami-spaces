@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { ImageOff, LoaderCircle } from "lucide-react";
+import { app } from "./kami.jsx";
 import mountains from "./assets/mountains.jpg";
 import lake from "./assets/lake.jpg";
 import coast from "./assets/coast.jpg";
@@ -11,9 +12,8 @@ export function Photo({
   t,
   allowRetry = true,
 }) {
-  const sdk = window.kami;
   const [state, setState] = useState({
-      src: typeof photo === "string" ? covers[photo] : photo?.dataUrl,
+      src: typeof photo === "string" ? covers[photo] : undefined,
       status: photo?.assetId ? "processing" : "ready",
     }),
     [attempt, setAttempt] = useState(0);
@@ -23,14 +23,14 @@ export function Photo({
     const load = async () => {
       if (!photo?.assetId) {
         setState({
-          src: typeof photo === "string" ? covers[photo] : photo?.dataUrl,
+          src: typeof photo === "string" ? covers[photo] : undefined,
           status: "ready",
         });
         return;
       }
       setState({ status: "processing" });
       try {
-        const meta = await sdk.assets.get(photo);
+        const meta = await app.assets.get(photo);
         if (stop) return;
         if (meta.status === "processing") {
           setState({ status: "processing" });
@@ -40,7 +40,7 @@ export function Photo({
         } else
           setState({
             status: "ready",
-            src: sdk.assets.url(
+            src: app.assets.url(
               photo,
               meta.hasThumbnail ? "thumbnail" : "original",
             ),
@@ -54,7 +54,7 @@ export function Photo({
       stop = true;
       clearTimeout(timer);
     };
-  }, [photo, attempt, sdk]);
+  }, [photo, attempt]);
   if (state.status === "processing")
     return (
       <span className={"photo-state " + className} role="status">
@@ -72,7 +72,7 @@ export function Photo({
             type="button"
             onClick={async () => {
               try {
-                await sdk.assets.retry(photo);
+                await app.assets.retry(photo);
               } catch {}
               setAttempt((a) => a + 1);
             }}
@@ -92,24 +92,6 @@ export function Photo({
     />
   );
 }
-export async function previewPhoto(file, t) {
-  if (!file || !file.type.startsWith("image/")) throw Error(t.uploadError);
-  if (file.size > 6 * 1024 * 1024) throw Error(t.localPhotoLimit);
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const scale = Math.min(1, 1400 / Math.max(image.width, image.height)),
-      canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { dataUrl: canvas.toDataURL("image/jpeg", 0.8) };
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 export function PhotoPicker({
   t,
   onPick,
@@ -119,18 +101,15 @@ export function PhotoPicker({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const sdk = window.kami;
-  async function choose(file) {
+  async function choose() {
     setBusy(true);
     onBusyChange(true);
     setError("");
     try {
-      const photo = sdk
-        ? await sdk.assets.pick({ kind: "image" })
-        : await previewPhoto(file, t);
+      const photo = await app.assets.pick({ kind: "image" });
       if (photo) onPick(photo);
-    } catch (e) {
-      setError(sdk ? t.uploadError : e.message);
+    } catch {
+      setError(t.uploadError);
     } finally {
       setBusy(false);
       onBusyChange(false);
@@ -138,35 +117,15 @@ export function PhotoPicker({
   }
   return (
     <div className="photo-picker">
-      {sdk ? (
-        <button
-          type="button"
-          className="secondary"
-          disabled={disabled || busy}
-          onClick={() => choose()}
-        >
-          {busy ? <LoaderCircle size={16} className="spin" /> : null}
-          {busy ? t.uploading : label}
-        </button>
-      ) : (
-        <label
-          className={
-            "secondary file-picker " + (disabled || busy ? "disabled" : "")
-          }
-        >
-          <span>{busy ? t.uploading : label}</span>
-          <input
-            type="file"
-            accept="image/*"
-            disabled={disabled || busy}
-            aria-label={t.photoPick}
-            onChange={(e) => {
-              if (e.target.files[0]) void choose(e.target.files[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
-      )}
+      <button
+        type="button"
+        className="secondary"
+        disabled={disabled || busy}
+        onClick={choose}
+      >
+        {busy ? <LoaderCircle size={16} className="spin" /> : null}
+        {busy ? t.uploading : label}
+      </button>
       {error && (
         <p className="form-error" role="alert">
           {error}

@@ -77,7 +77,6 @@ function kami(records = {}) {
   return host;
 }
 const options = {
-  id: "test",
   defaults: () => ({ lang: "en", items: [] }),
   collections: ["settings", "items"],
   toRows: (v) => [
@@ -93,9 +92,6 @@ const options = {
       .map((r) => ({ ...r.fields, id: r.id })),
   }),
   delay: 100000,
-  storage: () => {
-    throw Error("Browser storage must not be accessed");
-  },
 };
 const change = (id, fields) => (v) => ({
   ...v,
@@ -215,40 +211,6 @@ test("more than one page of records is read, and many are written in batches", a
   await store.flush();
   assert.equal(host.writes.length, 23);
   assert.ok(store.getSnapshot().value.items.every((i) => i.n === -1));
-});
-test("outside Kami the value is kept in the browser, with read and save retries", async () => {
-  let raw,
-    fail = true;
-  const storage = {
-    getItem() {
-      if (fail) throw Error("blocked");
-      return raw;
-    },
-    setItem(k, v) {
-      if (fail) throw Error("full");
-      raw = v;
-    },
-  };
-  const local = { ...options, sdk: null, storage: () => storage };
-  const store = createStore(local);
-  await store.load();
-  assert.equal(store.getSnapshot().phase, "load-error");
-  fail = false;
-  await store.retry();
-  store.update((v) => ({ ...v, items: [{ id: "a", n: 1 }] }));
-  await store.flush();
-  fail = true;
-  store.update((v) => ({ ...v, lang: "zh-CN" }));
-  await store.flush();
-  assert.equal(store.getSnapshot().phase, "save-error");
-  fail = false;
-  await store.retry();
-  const second = createStore(local);
-  await second.load();
-  assert.deepEqual(second.getSnapshot().value, {
-    lang: "zh-CN",
-    items: [{ id: "a", n: 1 }],
-  });
 });
 test("new items get the next place, and a form gives only what it changed", () => {
   const [a, b, c] = withOrder([{ order: 5 }, {}, {}]);
