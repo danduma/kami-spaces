@@ -15,8 +15,8 @@ installation becomes an ordinary, editable app with independent private data.
 
 Run `npm test`, then `node scripts/pack.mjs growing-city` to build an installable
 ZIP under `.output/`. Python 3 and Node.js 22.12+ are required. Applications can
-use the Host's React, Three.js and `@kami/apps` SDK; CI prepares those from the
-pinned Kami commit in `toolchain.json`. Locally, use the same shared dependency
+use the Host's React, Three.js and `@kami/apps` SDK; take those from the
+pinned Kami commit in `toolchain.json`. Use the same shared dependency
 environment or install the project's declared dependencies normally.
 
 ## Apps
@@ -30,10 +30,10 @@ environment or install the project's declared dependencies normally.
 | `apps/travel-journal` | 旅行手帐 | Travel Journal |
 | `apps/my-travel-globe` (not in the market yet) | 我的旅行地球仪 | My Travel Globe |
 
-All applications are ordinary Vite source projects. CI runs each project's
+All applications are ordinary Vite source projects. `npm run check` runs each project's
 locked dependency install, optional tests and build, then packages its complete
 `dist` with the editable source. GLB models, WASM decoders, images, fonts and audio
-are packaged like other application files; Three.js requires no separate CI mode.
+are packaged like other application files; Three.js requires no separate build mode.
 Project-specific dependency versions are pinned in each `package-lock.json`.
 Source listings in `publish.json` become market entries only after an explicit
 successful Release; `catalog.json` remains the published directory.
@@ -53,14 +53,22 @@ The repository license does not relicense third-party projects or media.
 
 ## Publish
 
-Merge reviewed source changes into `main`, then run **Publish Apps** in Actions.
-Choose `all` (the default) to rebuild every application, or a public app ID to
-rebuild just that project. Other application ZIPs and screenshots are copied from
-the previous publication without running their build tools. If no complete prior
-publication exists, publish `all` first. Pushing `publish/<label>` also runs a full
-publication. Normal commits and pull requests do not publish packages.
+Merge reviewed source changes into `main`, then publish from a
+maintainer's computer, on that committed and pushed `main` with `gh` signed in:
 
-Every publication produces **one** `apps-<source-commit>-<run>` Release containing all
+```bash
+npm test
+node scripts/publish.mjs all
+```
+
+This repository never uses GitHub Actions or other hosted CI.
+`all` (the default) rebuilds every application; a public app ID
+rebuilds just that project. Other application ZIPs and screenshots are copied from
+the previous publication without running their build tools. If no complete prior
+publication exists, publish `all` first. Pushing commits or tags does not
+publish anything.
+
+Every publication produces **one** `apps-<source-commit>` Release containing all
 application ZIPs, one `assets.zip` and one complete `catalog.json`. The directory
 is available at `releases/latest/download/catalog.json`; it is not committed back
 to the source branch. A draft becomes public and latest only after every file has

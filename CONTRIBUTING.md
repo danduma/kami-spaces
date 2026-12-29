@@ -7,7 +7,7 @@ Add an ordinary static browser application under `apps/<public-id>/`. Add its
 English and Chinese display metadata, build command, output directory and real
 screenshots to `publish.json`. IDs are stable lowercase words separated by hyphens.
 
-An app with `"publish": false` in `publish.json` is built and checked by CI and stays
+An app with `"publish": false` in `publish.json` is built and checked by `npm run check` and stays
 out of the market. Remove the line once it has passed its security audit.
 
 Apps do not have market categories. The optional `icon` field selects a
@@ -40,7 +40,7 @@ Build for phones first, test touch/keyboard interactions, and preview/check the
 application using tools appropriate to the project. Screenshots show the actual
 application. Preserve third-party licenses and attribution where applicable.
 
-Run `npm test` and `node scripts/pack.mjs <id>` before submitting. CI checks all
+Run `npm test` and `node scripts/pack.mjs <id>` before submitting. `npm run check` builds all
 registered applications, but publishing is a separate maintainer action. A single-project publication reuses
 the other packages from the previous complete Release; all packages, assets.zip
 and the current catalog are published in one Release. Do not
