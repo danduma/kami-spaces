@@ -1,0 +1,16 @@
+{
+  "id": "habit-tracker",
+  "version": "1.0.0",
+  "name": "Habit Tracker",
+  "description": "Check in each day and watch your habits take shape.",
+  "author": "Kami",
+  "license": "MIT / OFL-1.1 fonts",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/habit-tracker",
+  "icon": "icon.svg",
+  "accent": "#5f7f55",
+  "titleBar": "standard",
+  "widget": {
+    "height": 260,
+    "example": {}
+  }
+}

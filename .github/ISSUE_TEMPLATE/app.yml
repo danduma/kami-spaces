@@ -1,0 +1,30 @@
+name: Send in an app
+description: Your app for the market, or a new version of it
+title: "App: "
+body:
+  - type: textarea
+    id: package
+    attributes:
+      label: Package
+      description: >-
+        Drag the signed package in here, with its source inside and ".zip" added to its name, or give its https address.
+        How to make one: https://github.com/kamiagent/kami-apps/blob/main/CONTRIBUTING.md#send-in-your-app
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What does it do?
+      description: One line for the list, then a few sentences. Other languages than English are welcome too.
+    validations:
+      required: true
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures
+      description: One to three, of the real app, with nobody's personal data in them.
+  - type: input
+    id: source
+    attributes:
+      label: Where can its source be read?
+      description: An address, if it has one.

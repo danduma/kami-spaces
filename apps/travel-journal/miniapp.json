@@ -1,0 +1,12 @@
+{
+  "id": "travel-journal",
+  "version": "1.0.0",
+  "name": "Travel Journal",
+  "description": "Keep your plans, photos and travel memories together.",
+  "author": "Kami",
+  "license": "MIT / OFL-1.1 fonts / Unsplash cover photography",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/travel-journal",
+  "icon": "icon.svg",
+  "accent": "#b85f24",
+  "titleBar": "standard"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "money-desk",
+  "version": "1.0.0",
+  "name": "Money Desk",
+  "description": "Track everyday spending and see where your money goes.",
+  "author": "Kami",
+  "license": "MIT / OFL-1.1 fonts",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/money-desk",
+  "icon": "icon.svg",
+  "accent": "#6644c4",
+  "titleBar": "standard",
+  "widget": {
+    "height": 300,
+    "example": {
+      "kind": "expense",
+      "amount": "12.50",
+      "category": "food",
+      "note": "Lunch"
+    }
+  }
+}

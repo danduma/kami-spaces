@@ -1,0 +1,12 @@
+{
+  "id": "my-travel-globe",
+  "version": "1.0.0",
+  "name": "My Travel Globe",
+  "description": "Spin a globe of your stays and see how long you spent in each place.",
+  "author": "Kami",
+  "license": "MIT / ISC / Natural Earth public domain",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/my-travel-globe",
+  "icon": "icon.svg",
+  "accent": "#2369cd",
+  "titleBar": "standard"
+}

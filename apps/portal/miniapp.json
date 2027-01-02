@@ -1,0 +1,12 @@
+{
+  "id": "portal",
+  "version": "1.0.0",
+  "name": "Portal",
+  "description": "Throw portals and step between rooms.",
+  "author": "Kami",
+  "license": "MIT / CC0-1.0 textures",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/portal",
+  "icon": "icon.svg",
+  "accent": "#9a5a2c",
+  "titleBar": "floating"
+}

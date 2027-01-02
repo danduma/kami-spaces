@@ -1,0 +1,12 @@
+{
+  "id": "growing-city",
+  "version": "1.0.0",
+  "name": "Growing City",
+  "description": "Watch an island city grow into a glowing skyline.",
+  "author": "Kami",
+  "license": "MIT",
+  "homepage": "https://github.com/kamiagent/kami-apps/tree/main/apps/growing-city",
+  "icon": "icon.svg",
+  "accent": "#2f6f9c",
+  "titleBar": "floating"
+}

@@ -33,7 +33,7 @@ export async function publishRelease({ repository, tag, commit, title, files }, 
   }
   if (existing && !existing.draft && missing.length) throw Error('Published Release is incomplete: ' + tag)
   if (!existing) await gh(['release', 'create', tag, '--repo', repository, '--target', commit, '--title', title,
-    '--notes', `Complete Kami publication from ${commit}. Packages, catalog and shared assets are published together.`, '--draft'])
+    '--notes', `All apps of the store from ${commit}.`, '--draft'])
   if (missing.length) await gh(['release', 'upload', tag, '--repo', repository, ...missing])
   await gh(['release', 'edit', tag, '--repo', repository, '--draft=false', '--latest'])
 }

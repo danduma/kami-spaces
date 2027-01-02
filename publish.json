@@ -13,8 +13,6 @@
       "en": "Watch an island city grow from daylight into a glowing skyline, then explore from above or at street level. Visual reference: @sonuv_dev.",
       "zh-CN": "看一座浮岛城市从白昼生长到灯火初上，自由切换全景与街道视角。视觉参考：@sonuv_dev。"
     },
-    "maintainer": "Kami",
-    "license": "MIT",
     "build": {
       "command": [
         "npm",
@@ -23,10 +21,9 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png"
-    ],
-    "icon": "layers"
+    ]
   },
   {
     "id": "portal",
@@ -42,8 +39,6 @@
       "en": "Throw a pair of portals and move freely between rooms. Original project: Portal by Adam Chernick.",
       "zh-CN": "投出一对传送门，在不同房间之间自由穿行。原项目为 Adam Chernick 的 Portal。"
     },
-    "maintainer": "Kami",
-    "license": "MIT / CC0-1.0 textures",
     "build": {
       "command": [
         "npm",
@@ -52,10 +47,9 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png"
-    ],
-    "icon": "gamepad"
+    ]
   },
   {
     "id": "money-desk",
@@ -71,8 +65,6 @@
       "en": "Track income and expenses, browse monthly transactions, and see where your money goes.",
       "zh-CN": "随手记录收入与支出，查看每月账单和分类统计。"
     },
-    "maintainer": "Kami",
-    "license": "MIT / OFL-1.1 fonts",
     "build": {
       "command": [
         "npm",
@@ -81,11 +73,10 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png",
       "market/mobile.png"
-    ],
-    "icon": "wallet"
+    ]
   },
   {
     "id": "habit-tracker",
@@ -101,8 +92,6 @@
       "en": "Plan daily habits, check in, and follow your progress with a calendar and simple stats.",
       "zh-CN": "安排日常习惯，轻松打卡，用日历和统计看见自己的坚持。"
     },
-    "maintainer": "Kami",
-    "license": "MIT / OFL-1.1 fonts",
     "build": {
       "command": [
         "npm",
@@ -111,11 +100,10 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png",
       "market/mobile.png"
-    ],
-    "icon": "calendar"
+    ]
   },
   {
     "id": "travel-journal",
@@ -131,8 +119,6 @@
       "en": "Keep itineraries, travel photos, and packing lists together, and revisit the moments from every trip.",
       "zh-CN": "把行程安排、旅途照片和行李清单收进一本手帐，随时回看旅程中的点滴。"
     },
-    "maintainer": "Kami",
-    "license": "MIT / OFL-1.1 fonts / Unsplash cover photography",
     "build": {
       "command": [
         "npm",
@@ -141,11 +127,10 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png",
       "market/mobile.png"
-    ],
-    "icon": "map"
+    ]
   },
   {
     "id": "my-travel-globe",
@@ -162,8 +147,6 @@
       "en": "Add stays, explore a timeline and filter by place, year or status. Overlapping nights count once. Start empty or ask Kami to help reconstruct trips from your own email if connected. The app does not read email itself.",
       "zh-CN": "手动记录停留，按地点、年份或状态筛选时间线，重叠的夜晚只算一次。初始记录为空。如果已连接邮箱，可请 Kami 协助整理自己的旅行历史。此应用不会直接读取邮件。"
     },
-    "maintainer": "Kami",
-    "license": "MIT / ISC / Natural Earth public domain",
     "build": {
       "command": [
         "npm",
@@ -172,10 +155,9 @@
       ],
       "output": "dist"
     },
-    "screenshots": [
+    "pictures": [
       "market/cover.png",
       "market/mobile.png"
-    ],
-    "icon": "map"
+    ]
   }
 ]

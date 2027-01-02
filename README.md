@@ -1,23 +1,24 @@
 # Kami Apps
 
-Based on [Go Bot Spaces](https://github.com/xyc999-ai/go-bot-spaces) (MIT), adapted for Kami.
+The app market of [Kami](https://github.com/kamiagent/kami): mini apps that install on your own Kami with one tap, under
+**Apps → App market**. Each one is a [kamiapp](https://github.com/kamiagent/kamiapp), in a signed
+[package](https://github.com/kamiagent/kamiapp/blob/main/PACKAGE.md), and the market is a
+[store](https://github.com/kamiagent/kamiapp/blob/main/STORE.md): one file with a list of packages. Anybody can make another one.
 
-Public applications for [Kami](https://github.com/kamiagent/kami). Browse the
-App Market in your client and install applications onto your own Host. Each
-installation becomes an ordinary, editable app with independent private data.
+**Made an app?** [Send it in](CONTRIBUTING.md#send-in-your-app). It stays yours, and only you can update it.
+
+Based on [Go Bot Spaces](https://github.com/xyc999-ai/go-bot-spaces) (MIT), adapted for Kami.
 
 ## Repository
 
-- `apps/<id>/`: ordinary application source; authors choose the layout and tools.
-- `publish.json`: author-maintained display metadata and build configuration.
-- `catalog.json` in each Release: generated complete market directory. The repository copy is the pre-batch bootstrap index.
-- `scripts/`: package validation, packaging and publication.
+- `apps/<id>/`: the source of the apps that are made here, each with its `miniapp.json` and `icon.svg`.
+- `publish.json`: what the market says about them in several languages, their pictures, and how they are built.
+- `listings/<id>/`: apps of other people. Here is only the address of the package and its checksum.
+- `scripts/`: packing, reviewing and publishing. `miniapp.mjs` is the tool of the
+  [specification](https://github.com/kamiagent/kamiapp/blob/main/tools/miniapp.mjs), unchanged.
 
-Run `npm test`, then `node scripts/pack.mjs growing-city` to build an installable
-ZIP under `.output/`. Python 3 and Node.js 22.12+ are required. Applications can
-use the Host's React, Three.js and `@kami/apps` SDK; take those from the
-pinned Kami commit in `toolchain.json`. Use the same shared dependency
-environment or install the project's declared dependencies normally.
+With Node.js 22.12 or later, `npm test` runs the checks, and `node scripts/pack.mjs money-desk` makes
+`.output/money-desk-<version>.miniapp`, which **Apps → App market → Install from a file** takes.
 
 ## Apps
 
@@ -32,11 +33,8 @@ environment or install the project's declared dependencies normally.
 
 All applications are ordinary Vite source projects. `npm run check` runs each project's
 locked dependency install, optional tests and build, then packages its complete
-`dist` with the editable source. GLB models, WASM decoders, images, fonts and audio
-are packaged like other application files; Three.js requires no separate build mode.
-Project-specific dependency versions are pinned in each `package-lock.json`.
-Source listings in `publish.json` become market entries only after an explicit
-successful Release; `catalog.json` remains the published directory.
+`dist` with the editable source. Models, WASM, images, fonts and audio are packaged like
+other application files. Dependency versions are pinned in each `package-lock.json`.
 
 All of them are made for Kami Apps and run only inside Kami: they use its title bar,
 back gesture, language, safe areas and, where they have dialogs, its confirmations.
@@ -53,49 +51,24 @@ The repository license does not relicense third-party projects or media.
 
 ## Publish
 
-Merge reviewed source changes into `main`, then publish from a
-maintainer's computer, on that committed and pushed `main` with `gh` signed in:
+From a maintainer's computer, on a committed and pushed `main`, with `gh` signed in:
 
 ```bash
 npm test
-node scripts/publish.mjs all
+MARKET_KEY=<file with the market's key> node scripts/publish.mjs
 ```
 
-This repository never uses GitHub Actions or other hosted CI.
-`all` (the default) rebuilds every application; a public app ID
-rebuilds just that project. Other application ZIPs and screenshots are copied from
-the previous publication without running their build tools. If no complete prior
-publication exists, publish `all` first. Pushing commits or tags does not
-publish anything.
+`--dry-run` makes all files in `.output/release` and publishes nothing. There is no hosted CI, and pushing publishes nothing.
 
-Every publication produces **one** `apps-<source-commit>` Release containing all
-application ZIPs, one `assets.zip` and one complete `catalog.json`. The directory
-is available at `releases/latest/download/catalog.json`; it is not committed back
-to the source branch. A draft becomes public and latest only after every file has
-uploaded. Retries resume incomplete drafts without overwriting uploaded assets.
-Published attachments are immutable. No manual application version is required;
-reused application packages retain their original source identity.
+- An app of `apps/` is built and signed when its `version` in `miniapp.json` is new. With the same version the very same file
+  is published again, so nobody gets an update that is none. If its source changed since, publishing stops: raise the version.
+- An app of `listings/` is fetched from its maker, and has to be the file that was reviewed. Its maker's signature stays on it.
+- An app never changes its key. Publishing stops if it would, since those who have the app would get no more updates.
 
-`assets.zip` contains screenshots grouped by public ID, for example
-`money-desk/cover.png`. They are not separate Release attachments. The Host downloads
-and extracts this bundle on demand into `/tmp/kami/assets/apps/`, outside account
-storage. Cache loss causes a redownload. Clients request images through their Host
-and Controller, without visiting repository image URLs. Hosts do not update
-installed apps by themselves when the catalog changes: the market offers **Update**.
+Every publication is one Release, `apps-<commit>`, with all packages, icons and pictures, and `store.json`, which names them.
+It is a draft until every file is there, and an interrupted one goes on where it stopped. The market is always at
+`releases/latest/download/store.json`. `catalog.json` beside it is the list in the format before packages were signed. It no longer
+changes, and is there for a Kami that was not updated yet.
 
-The package has `project/` (source) and `app/` (complete static output containing
-`index.html`). These are transport folders only. Host installation places source
-under `workspaces/apps/<local UUID>/`, publishes the app through its existing
-app engine, and deletes temporary package files. It does not run package code,
-install npm dependencies, or require a copy of `dist/` in the source workspace.
-
-Do not ship personal SDK data, uploaded content, account IDs, tokens, caches,
-`node_modules`, or private configuration. Application-owned media and defaults
-may be bundled. Runtime data and uploads use the ordinary app SDK and remain
-private to each account. Public IDs such as `growing-city` identify catalog
-entries; local UUIDs identify independent installed instances.
-
-Installed items show **Installed**, or **Update** once the catalog has another package;
-open them from the regular list of apps. An update keeps the records and uploads.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for adding applications.
+Do not put personal data, uploads, account IDs, tokens, caches or private configuration into an app. What somebody keeps in
+an app stays on their own Kami.

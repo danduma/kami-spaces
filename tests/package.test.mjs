@@ -1,35 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import path from 'node:path'
-import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
-import { definitions, listed, pack, root, within } from '../scripts/pack.mjs'
+import { generateKeyPairSync } from 'node:crypto'
+import { definitions, pack, root, within } from '../scripts/pack.mjs'
+import { open } from '../scripts/miniapp.mjs'
 
-test('public IDs are stable, package folders are transport-only, and source remains editable', async () => {
-  const entries = await definitions()
+test('a package has the app, its source and its licence, and nothing else', async () => {
+  const entries = await definitions(), key = generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' })
   assert.ok(entries.some(e => e.id === 'growing-city'))
-  const result = await pack('growing-city')
-  const names = JSON.parse(execFileSync('python3', ['-c', 'import json,sys,zipfile; print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))', result.archive], { encoding: 'utf8' }))
-  assert.ok(names.includes('project/LICENSE'))
-  assert.ok(names.includes('project/src/main.js'))
-  assert.ok(names.includes('project/package.json'))
-  assert.ok(names.includes('project/package-lock.json'))
-  assert.ok(names.includes('app/index.html'))
+  const { files, about, key: maker } = open(await pack('growing-city', { key })), names = [...files.keys()]
+  assert.equal(about.id, 'growing-city')
+  assert.ok(maker)
+  for (const name of ['miniapp.json', 'icon.svg', 'app/index.html', 'source/src/main.js', 'source/package.json', 'source/package-lock.json']) assert.ok(names.includes(name), name)
+  assert.ok(names.some(name => /(^|\/)LICENSE$/.test(name)))
   assert.ok(names.some(name => /^app\/assets\/.+\.js$/.test(name)))
   assert.ok(names.some(name => /^app\/assets\/.+\.css$/.test(name)))
-  assert.ok(!names.some(n => n.includes('node_modules') || n.startsWith('project/dist/') || n.includes('.env')))
-  const entry = JSON.parse(await readFile(path.join(result.directory, 'entry.json'), 'utf8'))
-  assert.equal(entry.id, 'growing-city')
-  assert.ok(entry.size > 0)
-  assert.ok(entry.packageUrl.includes('/releases/download/'))
-  assert.equal(entry.build, undefined)
+  assert.ok(!names.some(name => name.includes('node_modules') || name.startsWith('source/dist/') || name.startsWith('source/market/') || name.includes('.env')))
 })
 test('build and asset paths cannot leave the project', () => {
   assert.throws(() => within(root, '../outside'))
   assert.throws(() => within(root, '.'))
-})
-
-test('an app that is held back is defined and not listed', async () => {
-  const all = [{ id: 'first' }, { id: 'second', publish: false }, { id: 'third', publish: true }]
-  assert.deepEqual((await listed(async () => all)).map(e => e.id), ['first', 'third'])
 })
